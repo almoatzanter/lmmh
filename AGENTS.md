@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- Keep game rules in client-safe pure modules and game sessions in React components; all gameplay must be fully offline without server calls.
+- Register generated offline workers only through the guarded offline wrapper; previews never register a service worker.

@@ -1,0 +1,216 @@
+import { useEffect, useRef, useState } from "react";
+import { initialBalls, physicsStep, POCKETS, type Ball } from "../lib/game-rules";
+import type { Mode } from "./word-game";
+export function BilliardsGame({ mode }: { mode: Mode }) {
+  const canvas = useRef<HTMLCanvasElement>(null),
+    balls = useRef<Ball[]>(initialBalls()),
+    anim = useRef(0),
+    shotOwner = useRef(0),
+    sunk = useRef(0),
+    [turn, setTurn] = useState(0),
+    [scores, setScores] = useState([0, 0]),
+    [moving, setMoving] = useState(false),
+    [power, setPower] = useState(55),
+    [aim, setAim] = useState({ x: 440, y: 200 }),
+    [message, setMessage] = useState("وجّه نحو الكرات، واضبط القوة ثم اضرب.");
+  const winner = scores.findIndex((s) => s >= 4);
+  const over = winner >= 0 || scores.reduce((a, b) => a + b, 0) >= 7;
+  function draw() {
+    const c = canvas.current?.getContext("2d");
+    if (!c) return;
+    const css = getComputedStyle(canvas.current!);
+    const color = (name: string) => css.getPropertyValue(name).trim();
+    c.clearRect(0, 0, 700, 400);
+    c.fillStyle = color("--pool-rail");
+    c.fillRect(0, 0, 700, 400);
+    c.fillStyle = color("--pool-felt");
+    c.fillRect(18, 18, 664, 364);
+    c.strokeStyle = color("--pool-line");
+    c.lineWidth = 2;
+    c.strokeRect(29, 29, 642, 342);
+    POCKETS.forEach((p) => {
+      c.beginPath();
+      c.arc(p.x, p.y, 22, 0, Math.PI * 2);
+      c.fillStyle = color("--ink");
+      c.fill();
+    });
+    const cue = balls.current[0];
+    if (cue?.active && !moving && !over) {
+      const dx = aim.x - cue.x,
+        dy = aim.y - cue.y,
+        d = Math.hypot(dx, dy) || 1;
+      c.setLineDash([7, 7]);
+      c.strokeStyle = color("--paper");
+      c.beginPath();
+      c.moveTo(cue.x, cue.y);
+      c.lineTo(cue.x + (dx / d) * 160, cue.y + (dy / d) * 160);
+      c.stroke();
+      c.setLineDash([]);
+      c.strokeStyle = color("--cue");
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(cue.x - (dx / d) * 24, cue.y - (dy / d) * 24);
+      c.lineTo(cue.x - (dx / d) * 110, cue.y - (dy / d) * 110);
+      c.stroke();
+    }
+    balls.current.forEach((b) => {
+      if (!b.active) return;
+      c.beginPath();
+      c.arc(b.x, b.y, 11, 0, Math.PI * 2);
+      c.fillStyle =
+        b.id === 0
+          ? color("--paper")
+          : color(
+              ["--sun", "--primary", "--coral", "--mint", "--violet", "--sky", "--sun"][b.id - 1] ??
+                "--coral",
+            );
+      c.fill();
+      c.shadowBlur = 0;
+      if (b.id) {
+        c.fillStyle = color("--paper");
+        c.beginPath();
+        c.arc(b.x, b.y, 6, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = color("--ink");
+        c.font = "bold 9px sans-serif";
+        c.textAlign = "center";
+        c.fillText(String(b.id), b.x, b.y + 3);
+      }
+    });
+  }
+  useEffect(() => {
+    draw();
+  }, [aim, moving, scores, turn]);
+  useEffect(() => () => cancelAnimationFrame(anim.current), []);
+  function shoot(target = aim) {
+    if (moving || over) return;
+    const cue = balls.current[0];
+    if (!cue) return;
+    const dx = target.x - cue.x,
+      dy = target.y - cue.y,
+      d = Math.hypot(dx, dy);
+    if (d < 1) return;
+    cue.vx = (dx / d) * (power / 6 + 3);
+    cue.vy = (dy / d) * (power / 6 + 3);
+    shotOwner.current = turn;
+    sunk.current = balls.current.filter((b) => b.id > 0 && !b.active).length;
+    setMoving(true);
+    setMessage("الكرات تتحرك…");
+    let frames = 0;
+    const step = () => {
+      physicsStep(balls.current);
+      draw();
+      frames++;
+      if (balls.current.some((b) => b.active && Math.hypot(b.vx, b.vy) > 0.08) && frames < 1500) {
+        anim.current = requestAnimationFrame(step);
+        return;
+      }
+      const gained = balls.current.filter((b) => b.id > 0 && !b.active).length - sunk.current;
+      const foul = !cue.active;
+      if (foul) {
+        cue.active = true;
+        cue.x = 180;
+        cue.y = 200;
+        cue.vx = 0;
+        cue.vy = 0;
+        while (
+          balls.current.some(
+            (b) => b.id !== 0 && b.active && Math.hypot(b.x - cue.x, b.y - cue.y) < 24,
+          ) &&
+          cue.y < 350
+        )
+          cue.y += 25;
+      }
+      setScores((s) => s.map((v, i) => (i === shotOwner.current ? v + gained : v)));
+      setTurn(foul || gained === 0 ? 1 - shotOwner.current : shotOwner.current);
+      setMoving(false);
+      setMessage(
+        foul
+          ? "سقطت البيضاء! ينتقل الدور للمنافس."
+          : gained
+            ? `أحرزت ${gained} كرة، لديك ضربة إضافية!`
+            : "انتهت الضربة؛ دور المنافس.",
+      );
+    };
+    anim.current = requestAnimationFrame(step);
+  }
+  useEffect(() => {
+    if (mode !== "computer" || turn !== 1 || moving || over) return;
+    const t = setTimeout(() => {
+      const cue = balls.current[0];
+      if (!cue) return;
+      const targets = balls.current.filter((b) => b.id > 0 && b.active);
+      const target = targets.sort(
+        (a, b) => Math.hypot(a.x - cue.x, a.y - cue.y) - Math.hypot(b.x - cue.x, b.y - cue.y),
+      )[0];
+      if (target) {
+        const p = [...POCKETS].sort(
+          (a, b) =>
+            Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y),
+        )[0]!;
+        const d = Math.hypot(p.x - target.x, p.y - target.y);
+        shoot({
+          x: target.x - ((p.x - target.x) / d) * 21,
+          y: target.y - ((p.y - target.y) / d) * 21,
+        });
+      }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [turn, moving, mode, over]);
+  return (
+    <div>
+      <div className="score-row">
+        <span className={turn === 0 ? "active-player" : ""}>
+          🟣 الأول <b>{scores[0]} / ٤</b>
+        </span>
+        <span className={turn === 1 ? "active-player" : ""}>
+          🟠 {mode === "computer" ? "الكمبيوتر" : "الثاني"} <b>{scores[1]} / ٤</b>
+        </span>
+      </div>
+      <canvas
+        className="pool-canvas"
+        ref={canvas}
+        width={700}
+        height={400}
+        aria-label="طاولة البلياردو، اضغط لتوجيه العصا"
+        onPointerDown={(e) => {
+          if (moving || (mode === "computer" && turn === 1)) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          setAim({
+            x: ((e.clientX - r.left) / r.width) * 700,
+            y: ((e.clientY - r.top) / r.height) * 400,
+          });
+        }}
+      />
+      <p className="game-status" role="status">
+        {over
+          ? `🏆 الفائز: ${winner === 0 ? "اللاعب الأول" : mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}`
+          : message}
+      </p>
+      <div className="game-actions">
+        <label className="slider-label">
+          قوة الضربة {power}%
+          <input
+            type="range"
+            min="10"
+            max="100"
+            value={power}
+            disabled={moving}
+            onChange={(e) => setPower(Number(e.target.value))}
+          />
+        </label>
+        <button
+          className="primary-button"
+          disabled={moving || over || (mode === "computer" && turn === 1)}
+          onClick={() => shoot()}
+        >
+          اضرب الكرة 🎱
+        </button>
+      </div>
+      <p className="rules-note">
+        اضغط على الطاولة لتوجيه العصا. أول من يُدخل ٤ كرات يفوز؛ إدخال كرة يمنح ضربة أخرى، وإدخال
+        البيضاء ينهي الدور.
+      </p>
+    </div>
+  );
+}
