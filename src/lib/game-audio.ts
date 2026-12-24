@@ -1,5 +1,5 @@
 // Synthesized locally: no downloads, network calls or browser APIs during SSR.
-export type SoundEffect = "start" | "key" | "guess" | "error" | "dice" | "move" | "buy" | "hit" | "pocket" | "fire" | "explosion" | "win" | "lose";
+export type SoundEffect = "start" | "key" | "guess" | "error" | "dice" | "move" | "capture" | "finish" | "buy" | "hit" | "pocket" | "fire" | "explosion" | "win" | "lose";
 type Tone = readonly [frequency: number, duration: number, delay?: number];
 const tones: Record<SoundEffect, readonly Tone[]> = {
   start: [[440, .09], [660, .13, .1]],
@@ -8,6 +8,8 @@ const tones: Record<SoundEffect, readonly Tone[]> = {
   error: [[180, .1], [140, .12, .12]],
   dice: [[260, .035], [340, .035, .05], [220, .035, .1], [420, .07, .16]],
   move: [[400, .05], [540, .06, .06]],
+  capture: [[180, .07], [260, .08, .07], [390, .1, .14]],
+  finish: [[620, .08], [780, .1, .09], [980, .18, .2]],
   buy: [[700, .06], [900, .1, .07]],
   hit: [[230, .035]],
   pocket: [[450, .06], [280, .09, .07]],
