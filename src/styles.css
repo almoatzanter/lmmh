@@ -1304,84 +1304,201 @@ footer span {
   border-color: var(--primary);
   background: var(--lilac);
 }
+.property-scores .player-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.property-scores .player-one-card.active-player {
+  border-color: var(--primary);
+  background: var(--lilac);
+  box-shadow: 0 6px 18px oklch(0.56 0.18 292 / 0.18);
+}
+.property-scores .player-two-card.active-player {
+  border-color: var(--coral);
+  background: oklch(0.95 0.04 35);
+  box-shadow: 0 6px 18px oklch(0.69 0.17 30 / 0.2);
+}
+
 .property-board {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(7, 1fr);
   aspect-ratio: 1;
-  max-width: 550px;
+  max-width: 560px;
   margin: auto;
-  gap: 3px;
-  background: var(--mint-light);
-  padding: 5px;
+  gap: 6px;
+  background: linear-gradient(145deg, var(--mint-light), var(--lilac));
+  padding: 9px;
   border: 2px solid var(--pool-felt);
-  border-radius: 10px;
+  border-radius: 18px;
+  box-shadow: 0 14px 34px oklch(0.44 0.095 175 / 0.18);
   direction: ltr;
 }
 .property-cell {
+  position: relative;
   background: var(--paper);
-  border-radius: 3px;
-  border-top: 6px solid var(--mint);
+  border: 1px solid oklch(0.88 0.02 280);
+  border-top: 7px solid var(--mint);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
   text-align: center;
   font-size: 9px;
-  padding: 3px;
+  padding: 3px 2px 16px;
   overflow: hidden;
+  box-shadow: 0 2px 6px oklch(0.3 0.03 280 / 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
   direction: rtl;
+}
+.property-cell.has-token {
+  box-shadow: 0 0 0 2px var(--pool-felt), 0 6px 14px oklch(0.44 0.095 175 / 0.22);
+}
+.property-cell.special-cell {
+  background: oklch(0.98 0.015 95);
+  border-top-style: dashed;
+}
+.property-cell.owned-0 {
+  background: var(--lilac);
+  border-color: var(--primary);
+}
+.property-cell.owned-1 {
+  background: oklch(0.95 0.04 35);
+  border-color: var(--coral);
+}
+.property-cell .cell-icon {
+  font-size: 13px;
+  line-height: 1.1;
 }
 .property-cell small {
   font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
   display: block;
 }
-.property-cell > span {
+.property-cell .cell-price {
   display: block;
   font-size: 7px;
   color: var(--muted-foreground);
+  line-height: 1.1;
 }
-.property-cell b {
+.property-cell .cell-owner {
   font-size: 8px;
+  line-height: 1;
+  color: var(--primary);
 }
-.property-cell > div {
-  font-size: 17px;
-  line-height: 1.2;
+.property-cell.owned-1 .cell-owner {
+  color: var(--coral);
+}
+.property-cell .cell-tokens {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+.token-badge {
+  display: inline-grid;
+  place-items: center;
+  filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.2));
 }
 .group-1 {
-  border-color: var(--sun);
+  border-top-color: var(--sun);
 }
 .group-2 {
-  border-color: var(--coral);
+  border-top-color: var(--coral);
 }
 .group-3 {
-  border-color: var(--primary);
+  border-top-color: var(--primary);
 }
+
 .property-center {
   grid-row: 2/7;
   grid-column: 2/7;
+  margin: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid oklch(0.9 0.025 160);
+  box-shadow: inset 0 0 24px oklch(0.86 0.095 156 / 0.14), 0 6px 18px oklch(0.44 0.095 175 / 0.1);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   direction: rtl;
 }
-.property-center > span {
-  font-size: 60px;
+.center-badge {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: var(--mint-light);
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  box-shadow: 0 6px 14px oklch(0.44 0.095 175 / 0.14);
 }
 .property-center h3 {
-  font-size: 25px;
+  font-size: 24px;
   color: var(--pool-felt);
 }
 .property-center p {
   font-size: 11px;
+  color: var(--muted-foreground);
 }
 .property-center small {
   color: var(--muted-foreground);
   font-size: 10px;
 }
-.dice {
-  font-size: 60px;
-  line-height: 1.2;
-  color: var(--primary);
+.round-progress {
+  width: 65%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
 }
+.round-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mint), var(--primary));
+  transition: width 0.3s ease;
+}
+.dice {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: var(--muted);
+  border: 2px solid var(--lilac);
+  display: grid;
+  place-items: center;
+  font-size: 52px;
+  line-height: 1;
+  color: var(--primary);
+  box-shadow: 0 6px 14px oklch(0.56 0.18 292 / 0.15);
+}
+.dice-pop {
+  animation: dice-bounce 0.38s ease;
+}
+@keyframes dice-bounce {
+  0% {
+    transform: scale(0.8) rotate(-14deg);
+  }
+  60% {
+    transform: scale(1.1) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
 .game-actions {
   display: flex;
   justify-content: center;
@@ -1854,32 +1971,57 @@ footer span {
   .card-visual {
     height: 145px;
   }
-  .card-copy {
-    padding: 12px;
+    .property-board {
+    gap: 4px;
+    padding: 5px;
+    border-radius: 14px;
   }
-  .card-title h3 {
-    font-size: 12px;
+  .property-cell {
+    border-top-width: 4px;
+    border-radius: 6px;
+    padding: 2px 1px 12px;
   }
-  .card-title > span {
+  .property-cell .cell-icon {
+    font-size: 10px;
+  }
+  .property-cell small {
     font-size: 7px;
-    padding: 3px 5px;
   }
-  .card-copy > p {
-    font-size: 8px;
-    min-height: 26px;
-    line-height: 1.8;
+  .property-cell .cell-price {
+    font-size: 6px;
   }
-  .card-meta {
-    font-size: 7px;
-    gap: 7px;
-    margin: 12px 0;
+  .property-cell .cell-owner {
+    font-size: 6px;
   }
-  .card-meta span:last-child {
-    display: none;
+  .property-cell .cell-tokens {
+    font-size: 11px;
+    bottom: 1px;
   }
-  .card-meta svg {
-    width: 11px;
+  .property-center {
+    margin: 3px;
+    padding: 8px;
+    gap: 5px;
+    border-radius: 12px;
   }
+  .center-badge {
+    width: 46px;
+    height: 46px;
+    font-size: 28px;
+    border-radius: 14px;
+  }
+  .property-center h3 {
+    font-size: 17px;
+  }
+  .property-center p {
+    font-size: 9px;
+  }
+  .dice {
+    width: 52px;
+    height: 52px;
+    font-size: 38px;
+    border-radius: 14px;
+  }
+
   .play-button {
     font-size: 9px;
     padding: 9px;
