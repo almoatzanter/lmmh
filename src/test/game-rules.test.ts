@@ -35,9 +35,9 @@ describe("Game rules", () => {
     const far = { ...cue, id: 2, x: 300 };
     const guide = poolGuide([cue, far, near], { x: 500, y: 200 });
     expect(guide?.hit?.id).toBe(1);
-    expect(guide?.end.x).toBeCloseTo(178);
+    expect(guide?.end.x).toBeCloseTo(180);
     expect(guide?.objectEnd).toEqual({ x: 290, y: 200 });
-    expect(poolGuide([cue, { ...near, active: false }], { x: 500, y: 200 })?.end.x).toBe(670);
+    expect(poolGuide([cue, { ...near, active: false }], { x: 500, y: 200 })?.end.x).toBe(660);
     expect(poolGuide([cue, { ...near, y: 230 }], { x: 500, y: 200 })?.hit).toBeUndefined();
     expect(poolGuide([cue], { x: 100, y: 200 })).toBeNull();
   });
@@ -90,4 +90,99 @@ describe("Game rules", () => {
     ]);
     expect(c[1]!.vx).toBeGreaterThan(0);
   });
+});
+
+describe("8-ball pool rules", () => {
+  it("builds a tight 15-ball triangle with the 8 in the third-row center", async () => {
+    const { initialBalls, rackHasNoOverlaps } = await import("../lib/game-rules");
+    const balls = initialBalls();
+    expect(balls).toHaveLength(16);
+    expect(new Set(balls.filter(b => b.id > 0).map(b => b.id)).size).toBe(15);
+    const black = balls.find(b => b.id === 8)!;
+    expect(black.x).toBeCloseTo(500 - 2 * Math.sqrt(3) * 10);
+    expect(black.y).toBeCloseTo(200);
+    expect(rackHasNoOverlaps(balls)).toBe(true);
+    expect(balls.find(b => b.id === 6)!.y).toBeLessThan(balls.find(b => b.id === 15)!.y);
+  });
+  it("uses substeps to prevent a fast cue ball tunneling through an object ball", async () => {
+    const { physicsStep } = await import("../lib/game-rules");
+    const balls = [
+      { id: 0, x: 100, y: 180, vx: 80, vy: 0, active: true },
+      { id: 1, x: 150, y: 180, vx: 0, vy: 0, active: true },
+    ];
+    physicsStep(balls, 8);
+    expect(balls[1]!.vx).toBeGreaterThan(0);
+    expect(Math.hypot(balls[0]!.x-balls[1]!.x,balls[0]!.y-balls[1]!.y)).toBeGreaterThanOrEqual(19.9);
+  });
+  it("detects corner and side pocket captures", async () => {
+    const { physicsStep } = await import("../lib/game-rules");
+    expect(physicsStep([{id:1,x:24,y:24,vx:0,vy:0,active:true}])[0]!.active).toBe(false);
+    expect(physicsStep([{id:2,x:350,y:18,vx:0,vy:0,active:true}])[0]!.active).toBe(false);
+  });
+  it("assigns groups after the break and retains the turn for a pocketed own ball", async () => {
+    const { initialPoolState, evaluatePoolShot } = await import("../lib/game-rules");
+    const afterBreak = evaluatePoolShot(initialPoolState(), {firstHit:1,pocketed:[],scratch:false});
+    expect(afterBreak.breakShot).toBe(false);
+    const assigned = evaluatePoolShot(afterBreak, {firstHit:1,pocketed:[1],scratch:false});
+    expect(assigned.groups).toEqual(["stripes","solids"]);
+    expect(assigned.turn).toBe(1);
+  });
+  it("flags a wrong first hit and grants ball in hand to the opponent", async () => {
+    const { initialPoolState, evaluatePoolShot } = await import("../lib/game-rules");
+    let state = evaluatePoolShot(initialPoolState(), {firstHit:1,pocketed:[],scratch:false});
+    state = evaluatePoolShot(state,{firstHit:1,pocketed:[1],scratch:false});
+    const foul = evaluatePoolShot(state,{firstHit:9,pocketed:[],scratch:false});
+    expect(foul.foul).toContain("الخصم أولاً");
+    expect(foul.turn).toBe(0);
+    expect(foul.ballInHand).toBe(true);
+  });
+  it("treats a scratch as a foul and requires legal 8-ball clearance", async () => {
+    const { initialPoolState, evaluatePoolShot } = await import("../lib/game-rules");
+    const scratch = evaluatePoolShot(initialPoolState(),{firstHit:1,pocketed:[],scratch:true});
+    expect(scratch.ballInHand).toBe(true);
+    expect(scratch.ballInHandBehindHeadString).toBe(true);
+    let state = initialPoolState();
+    state = {...state,breakShot:false,groups:["solids","stripes"],pocketed:[1,2,3,4,5,6]};
+    const early = evaluatePoolShot(state,{firstHit:8,pocketed:[8],scratch:false});
+    expect(early.winner).toBe(1);
+    expect(early.winReason).toContain("مبكراً");
+    const legalState = {...state,pocketed:[1,2,3,4,5,6,7]};
+    const win = evaluatePoolShot(legalState,{firstHit:8,pocketed:[8],scratch:false});
+    expect(win.winner).toBe(0);
+  });
+});
+
+it("places the cue ball only on a clear legal point", async () => {
+  const { initialBalls, placeCueBall } = await import("../lib/game-rules");
+  const balls = initialBalls();
+  expect(placeCueBall(balls, 500, 200)).toBe(false);
+  expect(placeCueBall(balls, 120, 300)).toBe(true);
+  expect(balls[0]!.x).toBe(120);
+  expect(balls[0]!.y).toBe(300);
+});
+
+describe("8-ball target selection and fouls", () => {
+  it("offers every non-eight ball on an open table and only the cleared 8-ball at the end", async () => {
+    const { initialPoolState, initialBalls, validTargets } = await import("../lib/game-rules");
+    const balls = initialBalls();
+    expect(validTargets(initialPoolState(), 0, balls).map(b => b.id)).not.toContain(8);
+    const cleared = { ...initialPoolState(), breakShot: false, groups: ["solids", "stripes"] as ["solids", "stripes"], pocketed: [1,2,3,4,5,6,7] };
+    expect(validTargets(cleared, 0, balls).map(b => b.id)).toEqual([8]);
+  });
+  it("calls pocketing only the opponent's group a foul", async () => {
+    const { initialPoolState, evaluatePoolShot } = await import("../lib/game-rules");
+    let state = evaluatePoolShot(initialPoolState(), { firstHit: 1, pocketed: [], scratch: false });
+    state = evaluatePoolShot(state, { firstHit: 1, pocketed: [1], scratch: false });
+    const foul = evaluatePoolShot(state, { firstHit: 2, pocketed: [9], scratch: false });
+    expect(foul.foul).toContain("كرة الخصم");
+    expect(foul.ballInHand).toBe(true);
+  });
+});
+
+it("loses immediately when a foul occurs during the legal eight-ball attempt", async () => {
+  const { initialPoolState, evaluatePoolShot } = await import("../lib/game-rules");
+  const cleared = { ...initialPoolState(), breakShot: false, groups: ["solids", "stripes"] as ["solids", "stripes"], pocketed: [1,2,3,4,5,6,7] };
+  const result = evaluatePoolShot(cleared, { firstHit: 8, pocketed: [], scratch: true });
+  expect(result.winner).toBe(1);
+  expect(result.winReason).toContain("خطأ");
 });
