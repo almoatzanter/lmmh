@@ -27,6 +27,120 @@ export const WORDS = [
   "مشاريع",
   "تلميذة",
 ].filter((w) => [...w].length === 6);
+export type WordLength = 5 | 6;
+const EXTRA_WORDS = [
+  "مدرسة",
+  "حديقة",
+  "مدينة",
+  "طبيعة",
+  "جزيرة",
+  "سفينة",
+  "حقيبة",
+  "نافذة",
+  "مكتبة",
+  "مزرعة",
+  "نجوما",
+  "ورودك",
+  "سماءك",
+  "سعادة",
+  "صداقة",
+  "مغامر",
+  "رسالة",
+  "عبارة",
+  "لوحات",
+  "اشجار",
+  "ازهار",
+  "احلام",
+  "اقلام",
+  "اوراق",
+  "بحيرة",
+  "مطرقة",
+  "سحابة",
+  "فاكهة",
+  "ملابس",
+  "تمثال",
+  "متحفك",
+  "منازل",
+  "دراجة",
+  "مهندس",
+  "ملاعب",
+  "مقاعد",
+  "حدائق",
+  "فنادق",
+  "جواهر",
+  "شواطئ",
+  "ملاعبة",
+  "مدارسنا",
+  "مزارعك",
+  "مدينتك",
+  "حديقتك",
+  "سفينتك",
+  "حقيبتك",
+  "نافذتك",
+  "مكتبتك",
+  "طبيعتك",
+  "منازلك",
+  "ملابسك",
+  "دراجتك",
+  "جواهرك",
+  "كواكبك",
+  "حدائقك",
+  "كراسيك",
+  "مقاعدك",
+  "اشجارك",
+  "ازهارك",
+  "احلامك",
+  "اقلامك",
+  "اوراقك",
+  "فواكهك",
+  "معاركك",
+  "ملاعبنا",
+  "مزارعنا",
+  "مدينتنا",
+  "مدرستك",
+  "مكتبتي",
+  "مدرستي",
+  "حديقتي",
+  "سعادتي",
+  "سفينتي",
+  "جزيرتي",
+  "حقيبتي",
+  "مغامرتك",
+  "مسابقة",
+  "ملاحظة",
+  "محادثة",
+  "ممارسة",
+  "مشاركة",
+  "مقابلة",
+  "مراقبة",
+  "مراجعة",
+  "مراسلة",
+  "منافسة",
+  "مساهمة",
+  "مصادفة",
+  "مكافاة",
+];
+export function wordsForLength(length: WordLength) {
+  return [...new Set([...WORDS, ...EXTRA_WORDS].map(normalizeWord))].filter((w) =>
+    isWordValid(w, length),
+  );
+}
+export function isWordValid(word: string, length: WordLength) {
+  return new RegExp(`^[ء-ي]{${length}}$`).test(normalizeWord(word));
+}
+export function keyboardMarks(rows: string[], answer: string) {
+  const marks: Record<string, Mark> = {};
+  const rank = { absent: 0, present: 1, correct: 2 };
+  for (const row of rows) {
+    const graded = gradeWord(row, answer);
+    [...normalizeWord(row)].forEach((letter, i) => {
+      const mark = graded[i];
+      const old = marks[letter];
+      if (mark && (!old || rank[mark] > rank[old])) marks[letter] = mark;
+    });
+  }
+  return marks;
+}
 export function normalizeWord(w: string) {
   return w.replace(/[\u064B-\u065F\u0670ـ\s]/g, "").replace(/[أإآ]/g, "ا");
 }
@@ -135,4 +249,36 @@ export function initialBalls(): Ball[] {
       active: true,
     })),
   ];
+}
+
+export function poolGuide(balls: Ball[], target: { x: number; y: number }) {
+  const cue = balls.find((b) => b.id === 0 && b.active);
+  if (!cue) return null;
+  const dx = target.x - cue.x,
+    dy = target.y - cue.y,
+    distance = Math.hypot(dx, dy);
+  if (distance < 1) return null;
+  const ux = dx / distance,
+    uy = dy / distance;
+  const tx = ux > 0 ? (670 - cue.x) / ux : ux < 0 ? (30 - cue.x) / ux : Infinity;
+  const ty = uy > 0 ? (370 - cue.y) / uy : uy < 0 ? (30 - cue.y) / uy : Infinity;
+  let travel = Math.max(0, Math.min(tx, ty));
+  let hit: Ball | undefined;
+  for (const ball of balls) {
+    if (!ball.active || ball.id === 0) continue;
+    const bx = ball.x - cue.x,
+      by = ball.y - cue.y;
+    const along = bx * ux + by * uy,
+      lateral = bx * uy - by * ux;
+    if (along <= 0 || Math.abs(lateral) > 22) continue;
+    const contact = along - Math.sqrt(22 * 22 - lateral * lateral);
+    if (contact >= 0 && contact < travel) {
+      travel = contact;
+      hit = ball;
+    }
+  }
+  const end = { x: cue.x + ux * travel, y: cue.y + uy * travel };
+  const nx = hit ? (hit.x - end.x) / 22 : 0,
+    ny = hit ? (hit.y - end.y) / 22 : 0;
+  return { end, hit, objectEnd: hit ? { x: hit.x + nx * 90, y: hit.y + ny * 90 } : null };
 }

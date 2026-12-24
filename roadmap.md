@@ -7,3 +7,9 @@
 - [x] Tests and desktop/mobile verification
 
 Release check: confirm offline reopening on the published address after publishing (preview intentionally disables workers).
+
+## Current improvements
+
+- [x] Five/six-letter solo word game and friend secrets, native keyboard support
+- [x] Billiards collision guide, drag aiming and cue power feedback
+- [x] Rule tests and desktop/mobile gameplay checks

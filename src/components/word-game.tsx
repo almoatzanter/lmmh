@@ -1,35 +1,38 @@
-import { useEffect, useState } from "react";
-import { WORDS, gradeWord, normalizeWord } from "../lib/game-rules";
+import { useEffect, useRef, useState } from "react";
+import {
+  gradeWord,
+  normalizeWord,
+  wordsForLength,
+  isWordValid,
+  keyboardMarks,
+  type WordLength,
+} from "../lib/game-rules";
 export type Mode = "computer" | "local";
-export function WordGame({ mode }: { mode: Mode }) {
+export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength }) {
   const [answer, setAnswer] = useState(""),
     [secret, setSecret] = useState(""),
     [rows, setRows] = useState<string[]>([]),
     [input, setInput] = useState(""),
     [message, setMessage] = useState(""),
-    [turn, setTurn] = useState(0);
+    inputRef = useRef<HTMLInputElement>(null);
+  const label = length === 5 ? "٥" : "٦";
+  const marks = keyboardMarks(rows, answer);
   const won = rows.some((w) => normalizeWord(w) === normalizeWord(answer)),
     over = won || rows.length >= 6;
   useEffect(() => {
-    if (mode === "computer") setAnswer(WORDS[Math.floor(Math.random() * WORDS.length)] ?? "مكتبات");
-  }, [mode]);
+    if (mode === "computer") {
+      const words = wordsForLength(length);
+      setAnswer(words[Math.floor(Math.random() * words.length)] ?? "");
+    }
+  }, [mode, length]);
   useEffect(() => {
-    if (mode !== "computer" || turn !== 1 || over || !answer) return;
-    const timer = setTimeout(() => {
-      const candidates = WORDS.filter((w) =>
-        rows.every((g) => JSON.stringify(gradeWord(g, w)) === JSON.stringify(gradeWord(g, answer))),
-      );
-      const guess = candidates[Math.floor(Math.random() * candidates.length)] ?? answer;
-      setRows((r) => [...r, guess]);
-      setTurn(0);
-      setMessage("الآن دورك!");
-    }, 1100);
-    return () => clearTimeout(timer);
-  }, [turn, mode, over, answer, rows]);
+    if (answer) inputRef.current?.focus();
+  }, [answer]);
   function submit() {
+    if (over || !answer) return;
     const w = normalizeWord(input);
-    if (!/^[ء-ي]{6}$/.test(w)) {
-      setMessage("اكتب كلمة عربية من ٦ أحرف، دون مسافات.");
+    if (!isWordValid(w, length)) {
+      setMessage(`اكتب كلمة عربية من ${label} أحرف، دون مسافات.`);
       return;
     }
     if (rows.includes(w)) {
@@ -38,55 +41,63 @@ export function WordGame({ mode }: { mode: Mode }) {
     }
     setRows((r) => [...r, w]);
     setInput("");
-    setTurn(1 - turn);
     setMessage("");
   }
   if (!answer)
     return (
-      <div className="secret-panel">
+      <form
+        className="secret-panel"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const w = normalizeWord(secret);
+          if (isWordValid(w, length)) {
+            setAnswer(w);
+            setSecret("");
+            setMessage("");
+          } else setMessage(`الكلمة يجب أن تتكون من ${label} أحرف عربية.`);
+        }}
+      >
         <span className="big-emoji">🤫</span>
         <h3>اللاعب الأول يختار الكلمة</h3>
-        <p>اكتب كلمة من ٦ أحرف، ثم مرّر الجهاز للاعب الثاني.</p>
+        <p>اكتب كلمة من {label} أحرف، ثم مرّر الجهاز للاعب الثاني.</p>
         <input
           type="password"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
           aria-label="الكلمة السرية"
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           maxLength={12}
         />
-        <button
-          className="primary-button"
-          onClick={() => {
-            const w = normalizeWord(secret);
-            if (/^[ء-ي]{6}$/.test(w)) setAnswer(w);
-            else setMessage("الكلمة يجب أن تتكون من ٦ أحرف عربية.");
-          }}
-        >
+        <button className="primary-button" type="submit">
           إخفاء الكلمة وابدأ
         </button>
         <p role="status">{message}</p>
-      </div>
+      </form>
     );
   return (
     <div className="word-game">
       <div className="game-status" role="status">
         {over
           ? won
-            ? mode === "local"
-              ? "🎉 أحسنت! خمّنت كلمة صديقك."
-              : `🎉 ${turn === 1 ? "أنت" : "الكمبيوتر"} خمّن الكلمة!`
+            ? "🎉 أحسنت! خمّنت الكلمة."
             : `انتهت المحاولات! الكلمة: ${answer}`
           : mode === "computer"
-            ? turn === 0
-              ? "دورك · خمن الكلمة"
-              : "الكمبيوتر يفكر…"
+            ? "خمن الكلمة · أنت تلعب بمفردك"
             : "خمن كلمة صديقك"}
-        <small>٦ أحرف · ٦ محاولات</small>
+        <small>
+          {label} أحرف · {rows.length} / ٦ محاولات
+        </small>
       </div>
       <div className="word-grid">
         {Array.from({ length: 6 }, (_, r) => (
-          <div className="word-row" key={r}>
-            {Array.from({ length: 6 }, (_, c) => {
+          <div
+            className="word-row"
+            style={{ gridTemplateColumns: `repeat(${length}, 1fr)` }}
+            key={r}
+          >
+            {Array.from({ length }, (_, c) => {
               const w = rows[r];
               return (
                 <span className={`letter ${w ? gradeWord(w, answer)[c] : ""}`} key={c}>
@@ -121,13 +132,19 @@ export function WordGame({ mode }: { mode: Mode }) {
         >
           <input
             aria-label="تخمين الكلمة"
-            placeholder="اكتب كلمة من ٦ أحرف"
+            ref={inputRef}
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            placeholder={`اكتب كلمة من ${label} أحرف`}
             value={input}
             maxLength={12}
-            disabled={mode === "computer" && turn === 1}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => setInput(normalizeWord(e.target.value).slice(0, length))}
           />
-          <button className="primary-button" disabled={mode === "computer" && turn === 1}>
+          <button className="primary-button" type="submit">
             تحقق ↵
           </button>
         </form>
@@ -142,13 +159,24 @@ export function WordGame({ mode }: { mode: Mode }) {
             .map((c) => (
               <button
                 key={c}
-                disabled={mode === "computer" && turn === 1}
-                onClick={() => setInput((v) => (v.length < 6 ? v + c : v))}
+                className={marks[c] ?? ""}
+                onClick={() => {
+                  setInput((v) => (v.length < length ? v + c : v));
+                  inputRef.current?.focus();
+                }}
               >
                 {c}
               </button>
             ))}
-          <button onClick={() => setInput((v) => v.slice(0, -1))}>⌫</button>
+          <button
+            aria-label="حذف حرف"
+            onClick={() => {
+              setInput((v) => v.slice(0, -1));
+              inputRef.current?.focus();
+            }}
+          >
+            ⌫
+          </button>
         </div>
       )}
     </div>

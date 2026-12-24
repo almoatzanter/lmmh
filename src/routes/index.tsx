@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { GameArt } from "../components/game-art";
+import type { WordLength } from "../lib/game-rules";
 import { WordGame, type Mode } from "../components/word-game";
 import { PropertyGame } from "../components/property-game";
 import { LudoGame } from "../components/ludo-game";
@@ -60,7 +61,7 @@ const games = [
   {
     id: "word",
     name: "خمن الكلمة",
-    desc: "٦ أحرف، ٦ محاولات… هل تفك الشفرة؟",
+    desc: "٥ أو ٦ أحرف، ٦ محاولات… هل تفك الشفرة؟",
     category: "ذكاء",
     tag: "تحدٍّ لعقلك",
     time: "٥ دقائق",
@@ -133,6 +134,7 @@ function Home() {
   const [hydrated, setHydrated] = useState(false),
     [selected, setSelected] = useState<string | null>(null),
     [mode, setMode] = useState<Mode>("computer"),
+    [wordLength, setWordLength] = useState<WordLength>(6),
     [playing, setPlaying] = useState(false),
     [session, setSession] = useState(0),
     [favorites, setFavorites] = useState<string[]>([]),
@@ -480,28 +482,53 @@ function Home() {
         <DialogContent className="game-dialog" dir="rtl">
           <DialogTitle className="dialog-title">{chosen?.name}</DialogTitle>
           <DialogDescription>
-            {playing ? "استمتع بوقتك! ابدأ جولة جديدة متى شئت." : "اختر منافسك واستعد للمرح."}
+            {playing
+              ? "استمتع بوقتك! ابدأ جولة جديدة متى شئت."
+              : chosen?.id === "word"
+                ? "اختر عدد الحروف ومصدر الكلمة."
+                : "اختر منافسك واستعد للمرح."}
           </DialogDescription>
           {chosen && !playing ? (
             <div className="game-setup">
               <GameArt game={chosen.id} />
               <p>{chosen.desc}</p>
+              {chosen.id === "word" && (
+                <fieldset className="word-length-options">
+                  <legend>عدد حروف الكلمة</legend>
+                  {([5, 6] as const).map((n) => (
+                    <button
+                      key={n}
+                      aria-pressed={wordLength === n}
+                      className={wordLength === n ? "mode-option chosen" : "mode-option"}
+                      onClick={() => setWordLength(n)}
+                    >
+                      {n === 5 ? "٥ أحرف" : "٦ أحرف"}
+                    </button>
+                  ))}
+                </fieldset>
+              )}
               <div className="mode-options">
                 <button
                   className={mode === "computer" ? "mode-option chosen" : "mode-option"}
                   onClick={() => setMode("computer")}
                 >
                   <Monitor size={26} />
-                  <b>ضد الكمبيوتر</b>
-                  <small>تحدّ ذكي، في أي وقت</small>
+                  <b>{chosen.id === "word" ? "كلمة عشوائية" : "ضد الكمبيوتر"}</b>
+                  <small>
+                    {chosen.id === "word" ? "أنت تخمّن وحدك، بدون منافس" : "تحدّ ذكي، في أي وقت"}
+                  </small>
                 </button>
                 <button
                   className={mode === "local" ? "mode-option chosen" : "mode-option"}
                   onClick={() => setMode("local")}
                 >
                   <Users size={26} />
-                  <b>مع صديق</b>
-                  <small>العبوا على نفس الجهاز</small>
+                  <b>{chosen.id === "word" ? "كلمة من صديق" : "مع صديق"}</b>
+                  <small>
+                    {chosen.id === "word"
+                      ? "صديقك يختار الكلمة وأنت تخمّنها"
+                      : "العبوا على نفس الجهاز"}
+                  </small>
                 </button>
               </div>
               <button className="primary-button start-button" disabled={!hydrated} onClick={start}>
@@ -517,14 +544,22 @@ function Home() {
               <div className="session-tools">
                 <span>
                   <Users size={14} />
-                  {mode === "computer" ? "ضد الكمبيوتر" : "مع صديق على نفس الجهاز"}
+                  {chosen.id === "word"
+                    ? mode === "computer"
+                      ? "كلمة عشوائية · لعب فردي"
+                      : "كلمة من صديق"
+                    : mode === "computer"
+                      ? "ضد الكمبيوتر"
+                      : "مع صديق على نفس الجهاز"}
                 </span>
                 <button onClick={() => setSession((s) => s + 1)}>↻ جولة جديدة</button>
-                <button onClick={() => setPlaying(false)}>تغيير المنافس</button>
+                <button onClick={() => setPlaying(false)}>
+                  {chosen.id === "word" ? "تغيير الإعدادات" : "تغيير المنافس"}
+                </button>
               </div>
               <div key={session}>
                 {chosen.id === "word" ? (
-                  <WordGame mode={mode} />
+                  <WordGame mode={mode} length={wordLength} />
                 ) : chosen.id === "property" ? (
                   <PropertyGame mode={mode} />
                 ) : chosen.id === "ludo" ? (

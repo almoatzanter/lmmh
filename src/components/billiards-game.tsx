@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { initialBalls, physicsStep, POCKETS, type Ball } from "../lib/game-rules";
+import { initialBalls, physicsStep, poolGuide, POCKETS, type Ball } from "../lib/game-rules";
 import type { Mode } from "./word-game";
 export function BilliardsGame({ mode }: { mode: Mode }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     balls = useRef<Ball[]>(initialBalls()),
     anim = useRef(0),
+    running = useRef(false),
+    dragging = useRef<number | null>(null),
     shotOwner = useRef(0),
     sunk = useRef(0),
     [turn, setTurn] = useState(0),
@@ -35,7 +37,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       c.fill();
     });
     const cue = balls.current[0];
-    if (cue?.active && !moving && !over) {
+    if (cue?.active && !running.current && !over) {
       const dx = aim.x - cue.x,
         dy = aim.y - cue.y,
         d = Math.hypot(dx, dy) || 1;
@@ -43,14 +45,25 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       c.strokeStyle = color("--paper");
       c.beginPath();
       c.moveTo(cue.x, cue.y);
-      c.lineTo(cue.x + (dx / d) * 160, cue.y + (dy / d) * 160);
+      const guide = poolGuide(balls.current, aim);
+      if (guide) c.lineTo(guide.end.x, guide.end.y);
       c.stroke();
       c.setLineDash([]);
+      if (guide?.hit && guide.objectEnd) {
+        c.beginPath();
+        c.arc(guide.end.x, guide.end.y, 11, 0, Math.PI * 2);
+        c.stroke();
+        c.strokeStyle = color("--sun");
+        c.beginPath();
+        c.moveTo(guide.hit.x, guide.hit.y);
+        c.lineTo(guide.objectEnd.x, guide.objectEnd.y);
+        c.stroke();
+      }
       c.strokeStyle = color("--cue");
       c.lineWidth = 5;
       c.beginPath();
-      c.moveTo(cue.x - (dx / d) * 24, cue.y - (dy / d) * 24);
-      c.lineTo(cue.x - (dx / d) * 110, cue.y - (dy / d) * 110);
+      c.moveTo(cue.x - (dx / d) * (24 + power * 0.45), cue.y - (dy / d) * (24 + power * 0.45));
+      c.lineTo(cue.x - (dx / d) * (110 + power * 0.45), cue.y - (dy / d) * (110 + power * 0.45));
       c.stroke();
     }
     balls.current.forEach((b) => {
@@ -80,10 +93,10 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
   }
   useEffect(() => {
     draw();
-  }, [aim, moving, scores, turn]);
+  }, [aim, moving, scores, turn, power]);
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
   function shoot(target = aim) {
-    if (moving || over) return;
+    if (running.current || over) return;
     const cue = balls.current[0];
     if (!cue) return;
     const dx = target.x - cue.x,
@@ -94,6 +107,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
     cue.vy = (dy / d) * (power / 6 + 3);
     shotOwner.current = turn;
     sunk.current = balls.current.filter((b) => b.id > 0 && !b.active).length;
+    running.current = true;
     setMoving(true);
     setMessage("الكرات تتحرك…");
     let frames = 0;
@@ -123,6 +137,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       }
       setScores((s) => s.map((v, i) => (i === shotOwner.current ? v + gained : v)));
       setTurn(foul || gained === 0 ? 1 - shotOwner.current : shotOwner.current);
+      running.current = false;
       setMoving(false);
       setMessage(
         foul
@@ -172,14 +187,39 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
         ref={canvas}
         width={700}
         height={400}
-        aria-label="طاولة البلياردو، اضغط لتوجيه العصا"
+        aria-label="طاولة البلياردو، اضغط أو اسحب لتوجيه العصا"
         onPointerDown={(e) => {
-          if (moving || (mode === "computer" && turn === 1)) return;
+          if (running.current || over || (mode === "computer" && turn === 1)) return;
+          dragging.current = e.pointerId;
+          e.currentTarget.setPointerCapture(e.pointerId);
           const r = e.currentTarget.getBoundingClientRect();
           setAim({
             x: ((e.clientX - r.left) / r.width) * 700,
             y: ((e.clientY - r.top) / r.height) * 400,
           });
+        }}
+        onPointerMove={(e) => {
+          if (
+            dragging.current !== e.pointerId ||
+            running.current ||
+            over ||
+            (mode === "computer" && turn === 1)
+          )
+            return;
+          const r = e.currentTarget.getBoundingClientRect();
+          setAim({
+            x: Math.max(30, Math.min(670, ((e.clientX - r.left) / r.width) * 700)),
+            y: Math.max(30, Math.min(370, ((e.clientY - r.top) / r.height) * 400)),
+          });
+        }}
+        onPointerUp={() => {
+          dragging.current = null;
+        }}
+        onPointerCancel={() => {
+          dragging.current = null;
+        }}
+        onLostPointerCapture={() => {
+          dragging.current = null;
         }}
       />
       <p className="game-status" role="status">
@@ -195,7 +235,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
             min="10"
             max="100"
             value={power}
-            disabled={moving}
+            disabled={moving || over || (mode === "computer" && turn === 1)}
             onChange={(e) => setPower(Number(e.target.value))}
           />
         </label>
@@ -208,7 +248,8 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
         </button>
       </div>
       <p className="rules-note">
-        اضغط على الطاولة لتوجيه العصا. أول من يُدخل ٤ كرات يفوز؛ إدخال كرة يمنح ضربة أخرى، وإدخال
+        اضغط أو اسحب على الطاولة لتوجيه العصا. الدائرة تحدد أول اصطدام والخط الأصفر يوضح اتجاه الكرة
+        المستهدفة. اضبط القوة ثم اضرب. أول من يُدخل ٤ كرات يفوز؛ إدخال كرة يمنح ضربة أخرى، وإدخال
         البيضاء ينهي الدور.
       </p>
     </div>
