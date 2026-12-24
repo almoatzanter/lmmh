@@ -186,3 +186,50 @@ it("loses immediately when a foul occurs during the legal eight-ball attempt", a
   expect(result.winner).toBe(1);
   expect(result.winReason).toContain("خطأ");
 });
+
+describe("classic Ludo rules", () => {
+  it("requires a six to leave home", async () => {
+    const { ludoAdvance } = await import("../lib/game-rules");
+    expect(ludoAdvance(-1, 5)).toBe(-1);
+    expect(ludoAdvance(-1, 6)).toBe(0);
+  });
+  it("captures an opponent on an unsafe square and returns it home", async () => {
+    const { ludoApplyMove } = await import("../lib/game-rules");
+    const tokens = [[1, -1, -1, -1], [41, -1, -1, -1]];
+    const result = ludoApplyMove(tokens, 0, 0, 1);
+    expect(result.tokens[0]![0]).toBe(2);
+    expect(result.tokens[1]![0]).toBe(-1);
+    expect(result.captured).toEqual([{ player: 1, token: 0 }]);
+  });
+  it("protects tokens on safe star squares", async () => {
+    const { ludoApplyMove } = await import("../lib/game-rules");
+    const result = ludoApplyMove([[7, -1, -1, -1], [47, -1, -1, -1]], 0, 0, 1);
+    expect(result.tokens[1]![0]).toBe(46);
+    expect(result.captured).toHaveLength(0);
+    expect(result.safe).toBe(true);
+  });
+  it("requires an exact roll to finish", async () => {
+    const { ludoCanMove, ludoAdvance, LUDO_FINISH } = await import("../lib/game-rules");
+    expect(ludoCanMove(55, 3)).toBe(false);
+    expect(ludoAdvance(55, 3)).toBe(55);
+    expect(ludoCanMove(56, 1)).toBe(true);
+    expect(ludoAdvance(56, 1)).toBe(LUDO_FINISH);
+  });
+  it("forfeits the turn after three consecutive sixes", async () => {
+    const { ludoThreeSixes } = await import("../lib/game-rules");
+    expect(ludoThreeSixes(0, 6)).toBe(false);
+    expect(ludoThreeSixes(1, 6)).toBe(false);
+    expect(ludoThreeSixes(2, 6)).toBe(true);
+    expect(ludoThreeSixes(2, 5)).toBe(false);
+  });
+  it("detects a win when all four tokens finish", async () => {
+    const { ludoHasWon, LUDO_FINISH } = await import("../lib/game-rules");
+    expect(ludoHasWon([LUDO_FINISH, LUDO_FINISH, LUDO_FINISH, LUDO_FINISH])).toBe(true);
+    expect(ludoHasWon([LUDO_FINISH, LUDO_FINISH, LUDO_FINISH, 56])).toBe(false);
+  });
+  it("prioritizes a safe finish and an available capture in the computer strategy", async () => {
+    const { chooseLudoAiMove } = await import("../lib/game-rules");
+    expect(chooseLudoAiMove([[56, 10, -1, -1], [-1, -1, -1, -1]], 0, 1, [0, 1])).toBe(0);
+    expect(chooseLudoAiMove([[1, 10, -1, -1], [41, -1, -1, -1]], 0, 1, [0, 1])).toBe(0);
+  });
+});
