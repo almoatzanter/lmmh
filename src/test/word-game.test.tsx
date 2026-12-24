@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { WordGame } from "../components/word-game";
+import { WordGame } from "../games/word/word-game";
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

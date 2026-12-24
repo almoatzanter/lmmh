@@ -23,11 +23,12 @@ import {
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { GameArt } from "../components/game-art";
 import type { WordLength } from "../lib/game-rules";
-import { WordGame, type Mode } from "../components/word-game";
-import { PropertyGame } from "../components/property-game";
-import { LudoGame } from "../components/ludo-game";
-import { BilliardsGame } from "../components/billiards-game";
-import { TankGame } from "../components/tank-game";
+import type { Mode } from "../games/types";
+import { WordGame } from "../games/word/word-game";
+import { PropertyGame } from "../games/property/property-game";
+import { LudoGame } from "../games/ludo/ludo-game";
+import { BilliardsGame } from "../games/billiards/billiards-game";
+import { TankGame } from "../games/tank/tank-game";
 import { setupOffline } from "../lib/offline";
 import { gameAudio, playSound } from "../lib/game-audio";
 import { useGameSound } from "../hooks/use-game-sound";

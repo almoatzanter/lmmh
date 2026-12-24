@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { playSound } from "../lib/game-audio";
-import { useResultSound } from "../hooks/use-game-sound";
+import { playSound } from "../../lib/game-audio";
+import { useResultSound } from "../../hooks/use-game-sound";
 import {
   gradeWord,
   normalizeWord,
@@ -8,8 +8,8 @@ import {
   isWordValid,
   keyboardMarks,
   type WordLength,
-} from "../lib/game-rules";
-export type Mode = "computer" | "local";
+} from "../../lib/game-rules";
+import type { Mode } from "../types";
 export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength }) {
   const [answer, setAnswer] = useState(""),
     [secret, setSecret] = useState(""),

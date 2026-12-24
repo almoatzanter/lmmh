@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { playSound } from "../lib/game-audio";
-import { useResultSound } from "../hooks/use-game-sound";
+import { playSound } from "../../lib/game-audio";
+import { useResultSound } from "../../hooks/use-game-sound";
 import {
   chooseLudoAiMove, ludoAdvance, ludoApplyMove, ludoCanMove, ludoHasWon,
   ludoThreeSixes, LUDO_FINISH, LUDO_SAFE_SQUARES,
-} from "../lib/game-rules";
-import type { Mode } from "./word-game";
+} from "../../lib/game-rules";
+import type { Mode } from "../types";
 
 type Point = { r: number; c: number };
 const TRACK: Point[] = [

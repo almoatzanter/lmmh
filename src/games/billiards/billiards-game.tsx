@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ChangeEvent, type CSSProperties } from "react";
-import { playSound } from "../lib/game-audio";
-import { useResultSound } from "../hooks/use-game-sound";
+import { playSound } from "../../lib/game-audio";
+import { useResultSound } from "../../hooks/use-game-sound";
 import {
   evaluatePoolShot, initialBalls, initialPoolState, isStripe,
   physicsStep, placeCueBall, poolGuide, POCKETS, TABLE, validTargets,
   type Ball, type PoolState,
-} from "../lib/game-rules";
-import type { Mode } from "./word-game";
+} from "../../lib/game-rules";
+import type { Mode } from "../types";
 
 const BALL_COLORS: Record<number, string> = {
   1:"#f5d52b",2:"#2464c8",3:"#d93632",4:"#7045a6",5:"#ed8b22",6:"#269c61",7:"#8c2636",
