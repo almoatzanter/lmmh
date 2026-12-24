@@ -1,268 +1,136 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ChangeEvent, type CSSProperties } from "react";
 import { playSound } from "../lib/game-audio";
 import { useResultSound } from "../hooks/use-game-sound";
-import { initialBalls, physicsStep, poolGuide, POCKETS, type Ball } from "../lib/game-rules";
+import {
+  evaluatePoolShot, initialBalls, initialPoolState, isStripe,
+  physicsStep, placeCueBall, poolGuide, POCKETS, TABLE, validTargets,
+  type Ball, type PoolState,
+} from "../lib/game-rules";
 import type { Mode } from "./word-game";
+
+const BALL_COLORS: Record<number, string> = {
+  1:"#f5d52b",2:"#2464c8",3:"#d93632",4:"#7045a6",5:"#ed8b22",6:"#269c61",7:"#8c2636",
+  8:"#17191d",9:"#f5d52b",10:"#2464c8",11:"#d93632",12:"#7045a6",13:"#ed8b22",14:"#269c61",15:"#8c2636",
+};
+
 export function BilliardsGame({ mode }: { mode: Mode }) {
-  const canvas = useRef<HTMLCanvasElement>(null),
-    balls = useRef<Ball[]>(initialBalls()),
-    anim = useRef(0),
-    running = useRef(false),
-    dragging = useRef<number | null>(null),
-    shotOwner = useRef(0),
-    sunk = useRef(0),
-    [turn, setTurn] = useState(0),
-    [scores, setScores] = useState([0, 0]),
-    [moving, setMoving] = useState(false),
-    [power, setPower] = useState(55),
-    [aim, setAim] = useState({ x: 440, y: 200 }),
-    [message, setMessage] = useState("وجّه نحو الكرات، واضبط القوة ثم اضرب.");
-  const winner = scores.findIndex((s) => s >= 4);
-  const over = winner >= 0 || scores.reduce((a, b) => a + b, 0) >= 7;
-  useResultSound(over, mode === "computer" && winner === 1);
-  function draw() {
-    const c = canvas.current?.getContext("2d");
-    if (!c) return;
-    const css = getComputedStyle(canvas.current!);
-    const color = (name: string) => css.getPropertyValue(name).trim();
-    c.clearRect(0, 0, 700, 400);
-    c.fillStyle = color("--pool-rail");
-    c.fillRect(0, 0, 700, 400);
-    c.fillStyle = color("--pool-felt");
-    c.fillRect(18, 18, 664, 364);
-    c.strokeStyle = color("--pool-line");
-    c.lineWidth = 2;
-    c.strokeRect(29, 29, 642, 342);
-    POCKETS.forEach((p) => {
-      c.beginPath();
-      c.arc(p.x, p.y, 22, 0, Math.PI * 2);
-      c.fillStyle = color("--ink");
-      c.fill();
-    });
-    const cue = balls.current[0];
-    if (cue?.active && !running.current && !over) {
-      const dx = aim.x - cue.x,
-        dy = aim.y - cue.y,
-        d = Math.hypot(dx, dy) || 1;
-      c.setLineDash([7, 7]);
-      c.strokeStyle = color("--paper");
-      c.beginPath();
-      c.moveTo(cue.x, cue.y);
-      const guide = poolGuide(balls.current, aim);
-      if (guide) c.lineTo(guide.end.x, guide.end.y);
-      c.stroke();
-      c.setLineDash([]);
-      if (guide?.hit && guide.objectEnd) {
-        c.beginPath();
-        c.arc(guide.end.x, guide.end.y, 11, 0, Math.PI * 2);
-        c.stroke();
-        c.strokeStyle = color("--sun");
-        c.beginPath();
-        c.moveTo(guide.hit.x, guide.hit.y);
-        c.lineTo(guide.objectEnd.x, guide.objectEnd.y);
-        c.stroke();
+  const canvas = useRef<HTMLCanvasElement>(null), balls = useRef<Ball[]>(initialBalls());
+  const stateRef = useRef<PoolState>(initialPoolState()), anim = useRef(0), running = useRef(false);
+  const pointer = useRef<number | null>(null), placingCue = useRef(false), aimRef = useRef({x:470,y:200}), firstHitRef = useRef<number|null>(null);
+  const pocketedRef = useRef<number[]>([]), soundAt = useRef(0), cueFollow = useRef(0);
+  const [turn,setTurn] = useState<0|1>(0), [power,setPower] = useState(55), [aim,setAim] = useState({x:470,y:200});
+  const [moving,setMoving] = useState(false), [game,setGame] = useState<PoolState>(initialPoolState());
+  const [message,setMessage] = useState("اكسر المثلث وابدأ اللعب. وجّه العصا ثم اضغط ضربة.");
+  const over = game.winner !== null;
+  useResultSound(over, mode === "computer" && game.winner === 1);
+  const publish = useCallback((next:PoolState) => { stateRef.current=next; setGame(next); setTurn(next.turn); },[]);
+
+  const draw = useCallback(() => {
+    const el=canvas.current,ctx=el?.getContext("2d"); if(!el||!ctx)return;
+    const c=ctx; c.clearRect(0,0,700,400);
+    const wood=c.createLinearGradient(0,0,700,400); wood.addColorStop(0,"#6b351d");wood.addColorStop(.45,"#b8793d");wood.addColorStop(1,"#4b2418");
+    c.fillStyle=wood;c.fillRect(0,0,700,400); c.fillStyle="#24130f";c.fillRect(9,9,682,382);
+    c.fillStyle="#123e30";c.fillRect(20,20,660,360);
+    const felt=c.createLinearGradient(30,30,640,370);felt.addColorStop(0,getComputedStyle(document.documentElement).getPropertyValue("--pool-felt").trim()||"#17664d");felt.addColorStop(.5,"#17634a");felt.addColorStop(1,"#0e4939");
+    c.fillStyle=felt;c.fillRect(31,31,638,338);
+    c.save();c.beginPath();c.rect(31,31,638,338);c.clip();
+    for(let i=0;i<1500;i++){const x=(i*97)%638+31,y=(i*193)%338+31;c.fillStyle=i%2?"#ffffff08":"#00180e0a";c.fillRect(x,y,1,1);}
+    const vignette=c.createRadialGradient(350,200,90,350,200,390);vignette.addColorStop(0,"#ffffff00");vignette.addColorStop(1,"#00150e66");c.fillStyle=vignette;c.fillRect(31,31,638,338);c.restore();
+    // Cushions and table markings
+    c.strokeStyle="#d7b17b";c.lineWidth=2;c.strokeRect(35,35,630,330);
+    c.strokeStyle="#ffffff72";c.lineWidth=1.3;c.setLineDash([5,5]);c.beginPath();c.moveTo(TABLE.headString,38);c.lineTo(TABLE.headString,362);c.stroke();c.setLineDash([]);
+    c.fillStyle="#f3e1b7";for(const [x,y] of [[150,200],[TABLE.footSpot,200]] as const){c.beginPath();c.arc(x,y,2.3,0,Math.PI*2);c.fill();}
+    // Six recessed pockets
+    POCKETS.forEach((p,i)=>{c.save();c.shadowColor="#000";c.shadowBlur=12;c.shadowOffsetY=3;c.beginPath();c.arc(p.x,p.y,p.radius+3,0,Math.PI*2);c.fillStyle="#25150f";c.fill();c.restore();c.beginPath();c.arc(p.x,p.y,p.radius,0,Math.PI*2);const pg=c.createRadialGradient(p.x-4,p.y-5,2,p.x,p.y,p.radius);pg.addColorStop(0,"#050606");pg.addColorStop(1,"#000");c.fillStyle=pg;c.fill();c.strokeStyle="#b58a57";c.lineWidth=2;c.stroke();if(i%2===0){c.strokeStyle="#d5b17a66";c.lineWidth=1;c.beginPath();c.arc(p.x,p.y,p.radius+4,-.8,.8);c.stroke();}});
+    // Rail sights
+    for(let i=0;i<7;i++){const x=90+i*86;c.fillStyle="#e7c48c";c.beginPath();c.moveTo(x,23);c.lineTo(x+4,27);c.lineTo(x,31);c.lineTo(x-4,27);c.fill();c.beginPath();c.moveTo(x,369);c.lineTo(x+4,373);c.lineTo(x,377);c.lineTo(x-4,373);c.fill();}
+    const cue=balls.current.find(b=>b.id===0&&b.active);
+    if(cue&&!over&&!game.ballInHand&&(!running.current||cueFollow.current>0)){
+      const guide=!running.current?poolGuide(balls.current,aimRef.current):null;
+      if(guide){c.save();c.setLineDash([7,6]);c.strokeStyle="#f8f2dcdd";c.lineWidth=1.5;c.beginPath();c.moveTo(cue.x,cue.y);c.lineTo(guide.end.x,guide.end.y);c.stroke();c.setLineDash([]);
+        if(guide.hit){const legal=validTargets(stateRef.current,turn,balls.current).some(b=>b.id===guide.hit!.id);c.beginPath();c.arc(guide.ghost?.x??guide.end.x,guide.ghost?.y??guide.end.y,10,0,Math.PI*2);c.strokeStyle=legal?"#fff4c8":"#ff4d4d";c.lineWidth=1.5;c.stroke();
+          c.beginPath();c.moveTo(guide.hit.x,guide.hit.y);c.lineTo(guide.objectEnd!.x,guide.objectEnd!.y);c.strokeStyle="#ffd35b";c.lineWidth=2;c.stroke();
+          if(guide.deflection){c.setLineDash([3,5]);c.strokeStyle="#b9e8ff99";c.beginPath();c.moveTo(cue.x,cue.y);c.lineTo(guide.deflection.x,guide.deflection.y);c.stroke();c.setLineDash([]);}
+          if(!legal){c.fillStyle="#ff5555";c.font="bold 11px sans-serif";c.fillText("هدف غير قانوني",guide.hit.x+12,guide.hit.y-13);}
+        }
+        c.restore();
       }
-      c.strokeStyle = color("--cue");
-      c.lineWidth = 5;
-      c.beginPath();
-      c.moveTo(cue.x - (dx / d) * (24 + power * 0.45), cue.y - (dy / d) * (24 + power * 0.45));
-      c.lineTo(cue.x - (dx / d) * (110 + power * 0.45), cue.y - (dy / d) * (110 + power * 0.45));
-      c.stroke();
+      c.save();
+      const dx=aimRef.current.x-cue.x,dy=aimRef.current.y-cue.y,d=Math.hypot(dx,dy)||1,pull=running.current?-Math.max(0,8-cueFollow.current)*5:power*.36;
+      const sx=cue.x-dx/d*(25+pull),sy=cue.y-dy/d*(25+pull),ex=cue.x-dx/d*(115+pull),ey=cue.y-dy/d*(115+pull);
+        c.lineCap="round";c.strokeStyle="#2a160d";c.lineWidth=8;c.beginPath();c.moveTo(sx,sy);c.lineTo(ex,ey);c.stroke();const cg=c.createLinearGradient(sx,sy,ex,ey);cg.addColorStop(0,"#f1d4a0");cg.addColorStop(.55,"#a76a36");cg.addColorStop(1,"#4a2919");c.strokeStyle=cg;c.lineWidth=5;c.beginPath();c.moveTo(sx,sy);c.lineTo(ex,ey);c.stroke();c.strokeStyle="#ded8ca";c.lineWidth=4;c.beginPath();c.moveTo(ex+dx/d*23,ey+dy/d*23);c.lineTo(ex+dx/d*35,ey+dy/d*35);c.stroke();c.strokeStyle="#f3eee3";c.lineWidth=2;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-dx/d*5,sy-dy/d*5);c.stroke();c.restore();
     }
-    balls.current.forEach((b) => {
-      if (!b.active) return;
-      c.beginPath();
-      c.arc(b.x, b.y, 11, 0, Math.PI * 2);
-      c.fillStyle =
-        b.id === 0
-          ? color("--paper")
-          : color(
-              ["--sun", "--primary", "--coral", "--mint", "--violet", "--sky", "--sun"][b.id - 1] ??
-                "--coral",
-            );
-      c.fill();
-      c.shadowBlur = 0;
-      if (b.id) {
-        c.fillStyle = color("--paper");
-        c.beginPath();
-        c.arc(b.x, b.y, 6, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = color("--ink");
-        c.font = "bold 9px sans-serif";
-        c.textAlign = "center";
-        c.fillText(String(b.id), b.x, b.y + 3);
-      }
+    // Ball rendering with drop shadow, radial shading, stripes and number medallions
+    balls.current.forEach(b=>{if(!b.active)return;const r=TABLE.radius;c.save();c.shadowColor="#00150f99";c.shadowBlur=5;c.shadowOffsetX=2;c.shadowOffsetY=4;c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.fillStyle="#050b08";c.fill();c.restore();
+      c.save();c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.clip();const base=b.id===0?"#fff":BALL_COLORS[b.id]||"#fff";
+      const grad=c.createRadialGradient(b.x-r*.38,b.y-r*.42,1,b.x+r*.2,b.y+r*.2,r*1.2);grad.addColorStop(0,b.id===0?"#fff":"#ffffff");grad.addColorStop(.28,base);grad.addColorStop(1,"#101318");c.fillStyle=grad;c.fillRect(b.x-r,b.y-r,r*2,r*2);
+      if(isStripe(b.id)){c.fillStyle="#f9f8f1";c.fillRect(b.x-r,b.y-r*.48,r*2,r*.96);c.fillStyle=base;c.fillRect(b.x-r,b.y-r*.25,r*2,r*.5);}
+      c.restore();if(b.id>0){c.beginPath();c.arc(b.x,b.y,4.6,0,Math.PI*2);c.fillStyle="#fffdf2";c.fill();c.fillStyle="#151515";c.font="bold 6.7px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText(String(b.id),b.x,b.y+.3);}
+      c.beginPath();c.arc(b.x-r*.34,b.y-r*.38,2.1,0,Math.PI*2);c.fillStyle="#ffffffb8";c.fill();
     });
-  }
-  useEffect(() => {
-    draw();
-  }, [aim, moving, scores, turn, power]);
-  useEffect(() => () => cancelAnimationFrame(anim.current), []);
-  function shoot(target = aim) {
-    if (running.current || over) return;
-    const cue = balls.current[0];
-    if (!cue) return;
-    const dx = target.x - cue.x,
-      dy = target.y - cue.y,
-      d = Math.hypot(dx, dy);
-    if (d < 1) return;
-    playSound("hit");
-    cue.vx = (dx / d) * (power / 6 + 3);
-    cue.vy = (dy / d) * (power / 6 + 3);
-    shotOwner.current = turn;
-    sunk.current = balls.current.filter((b) => b.id > 0 && !b.active).length;
-    running.current = true;
-    setMoving(true);
-    setMessage("الكرات تتحرك…");
-    let frames = 0;
-    const step = () => {
-      const before = balls.current.map((b) => ({ ...b }));
-      physicsStep(balls.current);
-      if (balls.current.some((b, i) => before[i]?.active && !b.active)) playSound("pocket");
-      else if (balls.current.some((b, i) => {
-        const old = before[i];
-        return old?.active && b.active && Math.hypot(b.vx - old.vx * .987, b.vy - old.vy * .987) > .8;
-      })) playSound("hit");
+    if(game.ballInHand){c.save();c.fillStyle="#fff";c.font="bold 13px sans-serif";c.textAlign="center";c.fillText("اختر مكان الكرة البيضاء",350,18);c.restore();}
+  },[power,turn,over,game.ballInHand]);
+  useEffect(()=>{draw();},[draw,aim,moving,game]);
+  useEffect(()=>()=>cancelAnimationFrame(anim.current),[]);
+
+  const shoot = useCallback((target=aimRef.current, shotPower=power) => {
+    const current=stateRef.current;if(running.current||current.winner!==null||current.ballInHand)return;
+    const cue=balls.current.find(b=>b.id===0&&b.active);if(!cue)return;
+    const dx=target.x-cue.x,dy=target.y-cue.y,d=Math.hypot(dx,dy);if(d<1)return;
+    playSound("hit");aimRef.current=target;cueFollow.current=8;cue.vx=dx/d*(shotPower/11+2.4);cue.vy=dy/d*(shotPower/11+2.4);
+    const ray=poolGuide(balls.current,{x:cue.x+cue.vx*10,y:cue.y+cue.vy*10});firstHitRef.current=ray?.hit?.id??null;
+    pocketedRef.current=[];running.current=true;setMoving(true);setMessage("الكرات تتحرك...");let frames=0;
+    const step=()=>{cueFollow.current=Math.max(0,cueFollow.current-1);const before=balls.current.map(b=>({id:b.id,active:b.active,vx:b.vx,vy:b.vy}));physicsStep(balls.current,8,pocketed=>{if(pocketed.id>0){pocketedRef.current.push(pocketed.id);playSound("pocket");}});
+      const now=performance.now();if(now-soundAt.current>110&&balls.current.some((b,i)=>{const old=before[i];return old?.active&&b.active&&Math.hypot(b.vx-old.vx*.987,b.vy-old.vy*.987)>.8;})){playSound("hit");soundAt.current=now;}
+      draw();frames++;
+      if(balls.current.some(b=>b.active&&Math.hypot(b.vx,b.vy)>.045)&&frames<2400){anim.current=requestAnimationFrame(step);return;}
+      const cueBall=balls.current.find(b=>b.id===0)!;const scratch=!cueBall.active;
+      const previous=stateRef.current;
+      const next=evaluatePoolShot(previous,{firstHit:firstHitRef.current,pocketed:pocketedRef.current,scratch});
+      if(scratch){cueBall.active=false;cueBall.vx=cueBall.vy=0;}
+      publish(next);running.current=false;setMoving(false);
+      if(next.winner!==null){setMessage(next.winReason??"انتهت اللعبة");playSound(next.winner===turn?"win":"lose");}
+      else if(next.foul){setMessage(`${next.foul}. للخصم كرة في اليد؛ اختر مكان البيضاء.`);playSound("error");}
+      else if(previous.groups[turn]===null&&next.groups[turn]!==null)setMessage(`تم تحديد مجموعتك: ${next.groups[turn]==="solids"?"سادة":"مخططة"}. ${turn===0?"اللاعب الأول":mode==="computer"?"الكمبيوتر":"اللاعب الثاني"} يكمل اللعب.`);
+      else if(next.groups[0]===null&&next.groups[1]===null)setMessage(`الطاولة مفتوحة؛ ${next.turn===0?"اللاعب الأول":mode==="computer"?"الكمبيوتر":"اللاعب الثاني"} عليه إدخال كرة لتحديد المجموعة.`);
+      else setMessage(next.turn===turn?"أحسنت! دورك مستمر.":`انتهت الضربة؛ الآن دور ${next.turn===0?"اللاعب الأول":mode==="computer"?"الكمبيوتر":"اللاعب الثاني"}.`);
       draw();
-      frames++;
-      if (balls.current.some((b) => b.active && Math.hypot(b.vx, b.vy) > 0.08) && frames < 1500) {
-        anim.current = requestAnimationFrame(step);
+    };
+    anim.current=requestAnimationFrame(step);
+  },[draw,power,publish,turn,mode]);
+
+  useEffect(()=>{
+    if(mode!=="computer"||turn!==1||moving||over)return;
+    const timer=window.setTimeout(()=>{
+      if(stateRef.current.ballInHand){
+        let placed=false;
+        for(let x=95;x<=205&&!placed;x+=18)for(let y=65;y<=335&&!placed;y+=18)placed=placeCueBall(balls.current,x,y,stateRef.current.ballInHandBehindHeadString);
+        if(placed){publish({...stateRef.current,ballInHand:false,ballInHandBehindHeadString:false});setMessage("وضع الكمبيوتر الكرة البيضاء ويستعد للضربة.");}
         return;
       }
-      const gained = balls.current.filter((b) => b.id > 0 && !b.active).length - sunk.current;
-      const foul = !cue.active;
-      if (foul) {
-        playSound("error");
-        cue.active = true;
-        cue.x = 180;
-        cue.y = 200;
-        cue.vx = 0;
-        cue.vy = 0;
-        while (
-          balls.current.some(
-            (b) => b.id !== 0 && b.active && Math.hypot(b.x - cue.x, b.y - cue.y) < 24,
-          ) &&
-          cue.y < 350
-        )
-          cue.y += 25;
-      }
-      setScores((s) => s.map((v, i) => (i === shotOwner.current ? v + gained : v)));
-      setTurn(foul || gained === 0 ? 1 - shotOwner.current : shotOwner.current);
-      running.current = false;
-      setMoving(false);
-      setMessage(
-        foul
-          ? "سقطت البيضاء! ينتقل الدور للمنافس."
-          : gained
-            ? `أحرزت ${gained} كرة، لديك ضربة إضافية!`
-            : "انتهت الضربة؛ دور المنافس.",
-      );
-    };
-    anim.current = requestAnimationFrame(step);
-  }
-  useEffect(() => {
-    if (mode !== "computer" || turn !== 1 || moving || over) return;
-    const t = setTimeout(() => {
-      const cue = balls.current[0];
-      if (!cue) return;
-      const targets = balls.current.filter((b) => b.id > 0 && b.active);
-      const target = targets.sort(
-        (a, b) => Math.hypot(a.x - cue.x, a.y - cue.y) - Math.hypot(b.x - cue.x, b.y - cue.y),
-      )[0];
-      if (target) {
-        const p = [...POCKETS].sort(
-          (a, b) =>
-            Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y),
-        )[0]!;
-        const d = Math.hypot(p.x - target.x, p.y - target.y);
-        shoot({
-          x: target.x - ((p.x - target.x) / d) * 21,
-          y: target.y - ((p.y - target.y) / d) * 21,
-        });
-      }
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [turn, moving, mode, over]);
-  return (
-    <div>
-      <div className="score-row">
-        <span className={turn === 0 ? "active-player" : ""}>
-          🟣 الأول <b>{scores[0]} / ٤</b>
-        </span>
-        <span className={turn === 1 ? "active-player" : ""}>
-          🟠 {mode === "computer" ? "الكمبيوتر" : "الثاني"} <b>{scores[1]} / ٤</b>
-        </span>
-      </div>
-      <canvas
-        className="pool-canvas"
-        ref={canvas}
-        width={700}
-        height={400}
-        aria-label="طاولة البلياردو، اضغط أو اسحب لتوجيه العصا"
-        onPointerDown={(e) => {
-          if (running.current || over || (mode === "computer" && turn === 1)) return;
-          dragging.current = e.pointerId;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          const r = e.currentTarget.getBoundingClientRect();
-          setAim({
-            x: ((e.clientX - r.left) / r.width) * 700,
-            y: ((e.clientY - r.top) / r.height) * 400,
-          });
-        }}
-        onPointerMove={(e) => {
-          if (
-            dragging.current !== e.pointerId ||
-            running.current ||
-            over ||
-            (mode === "computer" && turn === 1)
-          )
-            return;
-          const r = e.currentTarget.getBoundingClientRect();
-          setAim({
-            x: Math.max(30, Math.min(670, ((e.clientX - r.left) / r.width) * 700)),
-            y: Math.max(30, Math.min(370, ((e.clientY - r.top) / r.height) * 400)),
-          });
-        }}
-        onPointerUp={() => {
-          dragging.current = null;
-        }}
-        onPointerCancel={() => {
-          dragging.current = null;
-        }}
-        onLostPointerCapture={() => {
-          dragging.current = null;
-        }}
-      />
-      <p className="game-status" role="status">
-        {over
-          ? `🏆 الفائز: ${winner === 0 ? "اللاعب الأول" : mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}`
-          : message}
-      </p>
-      <div className="game-actions">
-        <label className="slider-label">
-          قوة الضربة {power}%
-          <input
-            type="range"
-            min="10"
-            max="100"
-            value={power}
-            disabled={moving || over || (mode === "computer" && turn === 1)}
-            onChange={(e) => setPower(Number(e.target.value))}
-          />
-        </label>
-        <button
-          className="primary-button"
-          disabled={moving || over || (mode === "computer" && turn === 1)}
-          onClick={() => shoot()}
-        >
-          اضرب الكرة 🎱
-        </button>
-      </div>
-      <p className="rules-note">
-        اضغط أو اسحب على الطاولة لتوجيه العصا. الدائرة تحدد أول اصطدام والخط الأصفر يوضح اتجاه الكرة
-        المستهدفة. اضبط القوة ثم اضرب. أول من يُدخل ٤ كرات يفوز؛ إدخال كرة يمنح ضربة أخرى، وإدخال
-        البيضاء ينهي الدور.
-      </p>
-    </div>
-  );
+      const targets=validTargets(stateRef.current,1,balls.current);const cue=balls.current.find(b=>b.id===0&&b.active);if(!cue||!targets.length)return;
+      // Prefer an unobstructed object-to-pocket path and a clean cue-to-ghost-ball path.
+      const options=targets.flatMap(target=>POCKETS.map(pocket=>{const pd=Math.hypot(pocket.x-target.x,pocket.y-target.y)||1,nx=(target.x-pocket.x)/pd,ny=(target.y-pocket.y)/pd;const ghost={x:target.x+nx*20,y:target.y+ny*20};
+        const blocked=balls.current.some(b=>b.active&&b.id!==target.id&&b.id!==0&&(()=>{const vx=pocket.x-target.x,vy=pocket.y-target.y,l=vx*vx+vy*vy,t=Math.max(0,Math.min(1,((b.x-target.x)*vx+(b.y-target.y)*vy)/l));return Math.hypot(b.x-(target.x+vx*t),b.y-(target.y+vy*t))<19;})());
+        const cueBlocked=balls.current.some(b=>b.active&&b.id!==0&&b.id!==target.id&&(()=>{const vx=ghost.x-cue.x,vy=ghost.y-cue.y,l=vx*vx+vy*vy,t=l?Math.max(0,Math.min(1,((b.x-cue.x)*vx+(b.y-cue.y)*vy)/l)):0;return t<.94&&Math.hypot(b.x-(cue.x+vx*t),b.y-(cue.y+vy*t))<19;})());
+        return{target,ghost,cost:Math.hypot(ghost.x-cue.x)+pd+(blocked?1000:0)+(cueBlocked?600:0)};
+      }));
+      options.sort((a,b)=>a.cost-b.cost);const choice=options[0];if(choice){const distance=Math.hypot(choice.ghost.x-cue.x,choice.ghost.y-cue.y);const aiPower=Math.max(25,Math.min(88,35+distance*.07));shoot(choice.ghost,aiPower);}
+    },850);return()=>clearTimeout(timer);
+  },[mode,turn,moving,over,game.ballInHand,shoot,publish]);
+
+  const reset=()=>{cancelAnimationFrame(anim.current);balls.current=initialBalls();publish(initialPoolState());running.current=false;setMoving(false);setPower(55);setAim({x:470,y:200});aimRef.current={x:470,y:200};setMessage("اكسر المثلث وابدأ اللعب. وجّه العصا ثم اضغط ضربة.");};
+  const pointerPosition=(e:PointerEvent<HTMLCanvasElement>)=>{const r=e.currentTarget.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*700,y:(e.clientY-r.top)/r.height*400};};
+  const placeFromPointer=(p:{x:number;y:number})=>{if(placeCueBall(balls.current,p.x,p.y,game.ballInHandBehindHeadString)){const next={...stateRef.current,ballInHand:false,ballInHandBehindHeadString:false};publish(next);setMessage("تم وضع الكرة البيضاء. أكمل ضربتك.");draw();}};
+  const playerName=(p:number)=>p===0?"اللاعب الأول":mode==="computer"?"الكمبيوتر":"اللاعب الثاني";
+  const groupName=(g:PoolState["groups"][number])=>g==="solids"?"سادة":g==="stripes"?"مخططة":"مفتوحة";
+  const playerPanel=(p:0|1)=><div className={`pool-player ${turn===p?"is-turn":""}`} key={p}><div className="pool-player-top"><b>{playerName(p)}</b><span>{groupName(game.groups[p])}</span></div>{game.groups[p]===null?<div className="pool-pending">بانتظار تحديد المجموعة</div>:<div className="pool-mini-balls">{Array.from({length:7},(_,i)=>game.groups[p]==="stripes"?i+9:i+1).map(id=><span key={id} className={`pool-mini-ball ${game.pocketed.includes(id)?"is-pocketed":""}`} style={{"--ball-color":BALL_COLORS[id]} as CSSProperties}>{id}</span>)}</div>}</div>;
+  return <section className="pool-game" dir="rtl">
+    <div className="pool-heading"><div><span className="pool-kicker">ثماني كرات · 8 BALL</span><h3>طاولة البلياردو</h3></div><button className="pool-new-game" onClick={reset}>لعبة جديدة ↻</button></div>
+    <div className="pool-score-row">{playerPanel(0)}{playerPanel(1)}</div>
+    <canvas className="pool-canvas" ref={canvas} width={700} height={400} aria-label="طاولة بلياردو ثماني كرات" onPointerDown={(e:PointerEvent<HTMLCanvasElement>)=>{if(running.current||over||(mode==="computer"&&turn===1))return;const p=pointerPosition(e);pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);if(game.ballInHand){placingCue.current=true;return;}aimRef.current=p;setAim(p);}} onPointerMove={(e:PointerEvent<HTMLCanvasElement>)=>{if(pointer.current!==e.pointerId||running.current||over)return;const p=pointerPosition(e);if(placingCue.current){placeCueBall(balls.current,p.x,p.y,game.ballInHandBehindHeadString);draw();return;}if(game.ballInHand)return;aimRef.current=p;setAim(p);}} onPointerUp={(e:PointerEvent<HTMLCanvasElement>)=>{if(placingCue.current){placeFromPointer(pointerPosition(e));placingCue.current=false;}pointer.current=null;}} onPointerCancel={()=>{placingCue.current=false;pointer.current=null;}} />
+    <div className={`pool-status ${game.foul?"has-foul":""} ${over?"is-over":""}`} role="status">{over?`🏆 ${playerName(game.winner!)} يفوز — ${game.winReason}`:game.ballInHand?"🎯 كرة في اليد: اضغط على مكان صالح لوضع الكرة البيضاء.":message}</div>
+    <div className="game-actions pool-controls"><label className="slider-label">قوة الضربة {power}%<input type="range" min="10" max="100" value={power} disabled={moving||over||game.ballInHand||(mode==="computer"&&turn===1)} onChange={(e:ChangeEvent<HTMLInputElement>)=>setPower(Number(e.target.value))}/></label><button className="primary-button" disabled={moving||over||game.ballInHand||(mode==="computer"&&turn===1)} onClick={()=>shoot()}>اضرب الكرة 🎱</button></div>
+    <p className="rules-note pool-rules">أسقط كرات مجموعتك (السادة أو المخططة) أولاً، ثم أدخل الكرة السوداء رقم ٨ للفوز.<br/>الخطأ يمنح الخصم الكرة البيضاء في اليد؛ وإدخال السوداء مبكراً يعني خسارة المباراة.</p>
+  </section>;
 }
