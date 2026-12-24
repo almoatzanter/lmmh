@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { playSound } from "../lib/game-audio";
+import { useResultSound } from "../hooks/use-game-sound";
 import { tankTrajectory } from "../lib/game-rules";
 import type { Mode } from "./word-game";
 export function TankGame({ mode }: { mode: Mode }) {
@@ -12,6 +14,7 @@ export function TankGame({ mode }: { mode: Mode }) {
     [impact, setImpact] = useState<{ x: number; y: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const over = health.some((h) => h <= 0);
+  useResultSound(over, mode === "computer" && health[0] === 0);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -20,6 +23,7 @@ export function TankGame({ mode }: { mode: Mode }) {
   );
   function fire(a = angle, p = power) {
     if (busy || over) return;
+    playSound("fire");
     setBusy(true);
     setImpact(null);
     const path = tankTrajectory(a, p, turn);
@@ -37,6 +41,7 @@ export function TankGame({ mode }: { mode: Mode }) {
       const dist = Math.hypot(hit.x - target, hit.y - 330);
       const damage = dist < 32 ? 40 : dist < 75 ? 25 : dist < 115 ? 10 : 0;
       setImpact(hit);
+      playSound("explosion");
       setShot(null);
       setHealth((h) => h.map((v, j) => (j !== turn ? Math.max(0, v - damage) : v)));
       setMessage(damage ? `🎯 إصابة! ضرر ${damage}.` : "لم تصب الهدف، جرّب قوة أو زاوية أخرى.");

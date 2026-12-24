@@ -32,3 +32,4 @@ use the editor.
 ## Game architecture
 - Keep game rules in client-safe pure modules and game sessions in React components; all gameplay must be fully offline without server calls.
 - Register generated offline workers only through the guarded offline wrapper; previews never register a service worker.
+- Keep game audio in the shared lazy browser-only synthesizer so every game obeys the same mute control and requires no network assets.

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { playSound } from "../lib/game-audio";
+import { useResultSound } from "../hooks/use-game-sound";
 import {
   gradeWord,
   normalizeWord,
@@ -19,6 +21,7 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
   const marks = keyboardMarks(rows, answer);
   const won = rows.some((w) => normalizeWord(w) === normalizeWord(answer)),
     over = won || rows.length >= 6;
+  useResultSound(over, !won);
   useEffect(() => {
     if (mode === "computer") {
       const words = wordsForLength(length);
@@ -32,14 +35,17 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
     if (over || !answer) return;
     const w = normalizeWord(input);
     if (!isWordValid(w, length)) {
+      playSound("error");
       setMessage(`اكتب كلمة عربية من ${label} أحرف، دون مسافات.`);
       return;
     }
     if (rows.includes(w)) {
+      playSound("error");
       setMessage("جرّب كلمة أخرى، هذه الكلمة سبق استخدامها.");
       return;
     }
     setRows((r) => [...r, w]);
+    if (w !== normalizeWord(answer) && rows.length < 5) playSound("guess");
     setInput("");
     setMessage("");
   }
@@ -54,7 +60,8 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
             setAnswer(w);
             setSecret("");
             setMessage("");
-          } else setMessage(`الكلمة يجب أن تتكون من ${label} أحرف عربية.`);
+            playSound("start");
+          } else { playSound("error"); setMessage(`الكلمة يجب أن تتكون من ${label} أحرف عربية.`); }
         }}
       >
         <span className="big-emoji">🤫</span>
@@ -142,7 +149,7 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
             placeholder={`اكتب كلمة من ${label} أحرف`}
             value={input}
             maxLength={12}
-            onChange={(e) => setInput(normalizeWord(e.target.value).slice(0, length))}
+            onChange={(e) => { setInput(normalizeWord(e.target.value).slice(0, length)); playSound("key"); }}
           />
           <button className="primary-button" type="submit">
             تحقق ↵
@@ -161,6 +168,7 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
                 key={c}
                 className={marks[c] ?? ""}
                 onClick={() => {
+                  playSound("key");
                   setInput((v) => (v.length < length ? v + c : v));
                   inputRef.current?.focus();
                 }}
@@ -171,6 +179,7 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
           <button
             aria-label="حذف حرف"
             onClick={() => {
+              playSound("key");
               setInput((v) => v.slice(0, -1));
               inputRef.current?.focus();
             }}

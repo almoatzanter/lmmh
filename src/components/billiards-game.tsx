@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { playSound } from "../lib/game-audio";
+import { useResultSound } from "../hooks/use-game-sound";
 import { initialBalls, physicsStep, poolGuide, POCKETS, type Ball } from "../lib/game-rules";
 import type { Mode } from "./word-game";
 export function BilliardsGame({ mode }: { mode: Mode }) {
@@ -17,6 +19,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
     [message, setMessage] = useState("وجّه نحو الكرات، واضبط القوة ثم اضرب.");
   const winner = scores.findIndex((s) => s >= 4);
   const over = winner >= 0 || scores.reduce((a, b) => a + b, 0) >= 7;
+  useResultSound(over, mode === "computer" && winner === 1);
   function draw() {
     const c = canvas.current?.getContext("2d");
     if (!c) return;
@@ -103,6 +106,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       dy = target.y - cue.y,
       d = Math.hypot(dx, dy);
     if (d < 1) return;
+    playSound("hit");
     cue.vx = (dx / d) * (power / 6 + 3);
     cue.vy = (dy / d) * (power / 6 + 3);
     shotOwner.current = turn;
@@ -112,7 +116,13 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
     setMessage("الكرات تتحرك…");
     let frames = 0;
     const step = () => {
+      const before = balls.current.map((b) => ({ ...b }));
       physicsStep(balls.current);
+      if (balls.current.some((b, i) => before[i]?.active && !b.active)) playSound("pocket");
+      else if (balls.current.some((b, i) => {
+        const old = before[i];
+        return old?.active && b.active && Math.hypot(b.vx - old.vx * .987, b.vy - old.vy * .987) > .8;
+      })) playSound("hit");
       draw();
       frames++;
       if (balls.current.some((b) => b.active && Math.hypot(b.vx, b.vy) > 0.08) && frames < 1500) {
@@ -122,6 +132,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       const gained = balls.current.filter((b) => b.id > 0 && !b.active).length - sunk.current;
       const foul = !cue.active;
       if (foul) {
+        playSound("error");
         cue.active = true;
         cue.x = 180;
         cue.y = 200;

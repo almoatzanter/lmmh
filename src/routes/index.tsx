@@ -29,6 +29,8 @@ import { LudoGame } from "../components/ludo-game";
 import { BilliardsGame } from "../components/billiards-game";
 import { TankGame } from "../components/tank-game";
 import { setupOffline } from "../lib/offline";
+import { gameAudio, playSound } from "../lib/game-audio";
+import { useGameSound } from "../hooks/use-game-sound";
 import hero from "../assets/lamma-hero.asset.json";
 export const Route = createFileRoute("/")({
   validateSearch: (
@@ -142,8 +144,8 @@ function Home() {
     [install, setInstall] = useState(false),
     [prompt, setPrompt] = useState<InstallEvent | null>(null),
     [offline, setOffline] = useState(false),
-    [connected, setConnected] = useState(true),
-    [sound, setSound] = useState(false);
+    [connected, setConnected] = useState(true);
+  const { sound, toggleSound } = useGameSound();
   useEffect(() => {
     setHydrated(true);
     const update = () => setConnected(navigator.onLine);
@@ -176,20 +178,7 @@ function Home() {
   function start() {
     setPlaying(true);
     setSession((s) => s + 1);
-    if (sound) {
-      try {
-        const ctx = new AudioContext();
-        const o = ctx.createOscillator(),
-          gain = ctx.createGain();
-        o.connect(gain);
-        gain.connect(ctx.destination);
-        o.frequency.value = 660;
-        gain.gain.value = 0.06;
-        o.start();
-        o.stop(ctx.currentTime + 0.12);
-        o.onended = () => void ctx.close();
-      } catch {}
-    }
+    playSound("start");
   }
   return (
     <div className="app-shell" dir="rtl">
@@ -265,8 +254,10 @@ function Home() {
             </span>
             <button
               className="icon-button"
-              aria-label={sound ? "إيقاف صوت البداية" : "تشغيل صوت البداية"}
-              onClick={() => setSound((v) => !v)}
+              aria-label={sound ? "كتم أصوات الألعاب" : "تشغيل أصوات الألعاب"}
+              aria-pressed={sound}
+              title={sound ? "كتم أصوات الألعاب" : "تشغيل أصوات الألعاب"}
+              onClick={toggleSound}
             >
               {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
             </button>
@@ -552,7 +543,11 @@ function Home() {
                       ? "ضد الكمبيوتر"
                       : "مع صديق على نفس الجهاز"}
                 </span>
-                <button onClick={() => setSession((s) => s + 1)}>↻ جولة جديدة</button>
+                <button onClick={toggleSound} aria-pressed={sound}>
+                  {sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                  {sound ? "كتم الصوت" : "تشغيل الصوت"}
+                </button>
+                <button onClick={() => { gameAudio.stop(); playSound("start"); setSession((s) => s + 1); }}>↻ جولة جديدة</button>
                 <button onClick={() => setPlaying(false)}>
                   {chosen.id === "word" ? "تغيير الإعدادات" : "تغيير المنافس"}
                 </button>

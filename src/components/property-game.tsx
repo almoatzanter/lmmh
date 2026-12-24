@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { playSound } from "../lib/game-audio";
+import { useResultSound } from "../hooks/use-game-sound";
 import { rent } from "../lib/game-rules";
 import type { Mode } from "./word-game";
 const names = [
@@ -48,8 +50,10 @@ export function PropertyGame({ mode }: { mode: Mode }) {
       .reduce((a, [k, v]) => a + (100 + Number(k) * 15) + v.level * 80, 0);
   const over = cash.some((v) => v <= 0) || round >= 30;
   const winner = worth(0) >= worth(1) ? 0 : 1;
+  useResultSound(over, mode === "computer" && winner === 1);
   function roll() {
     if (rolled || over) return;
+    playSound("dice");
     const d = 1 + Math.floor(Math.random() * 6),
       old = positions[turn] ?? 0,
       p = (old + d) % 24;
@@ -77,6 +81,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   }
   function buy() {
     if (!rolled || !isProperty || prop || (cash[turn] ?? 0) < price) return;
+    playSound("buy");
     setCash((c) => c.map((v, i) => (i === turn ? v - price : v)));
     setProperties((p) => ({ ...p, [pos]: { owner: turn, level: 0 } }));
     setMessage(`اشتريت ${names[pos]}!`);
@@ -167,6 +172,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
             <button
               disabled={(cash[turn] ?? 0) < 80 || (mode === "computer" && turn === 1)}
               onClick={() => {
+                playSound("buy");
                 setCash((c) => c.map((v, i) => (i === turn ? v - 80 : v)));
                 setProperties((p) => ({ ...p, [pos]: { owner: turn, level: prop.level + 1 } }));
               }}

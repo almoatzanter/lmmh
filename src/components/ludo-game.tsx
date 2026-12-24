@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { playSound } from "../lib/game-audio";
+import { useResultSound } from "../hooks/use-game-sound";
 import { ludoMove } from "../lib/game-rules";
 import type { Mode } from "./word-game";
 const track = Array.from({ length: 28 }, (_, i) => {
@@ -15,6 +17,7 @@ export function LudoGame({ mode }: { mode: Mode }) {
     [rolled, setRolled] = useState(false),
     [message, setMessage] = useState("ارمِ ٦ لإخراج قطعة من البيت.");
   const winner = tokens.findIndex((a) => a.every((p) => p === 28));
+  useResultSound(winner >= 0, mode === "computer" && winner === 1);
   const movable = (tokens[turn] ?? [])
     .map((p, i) => (ludoMove(p, dice) !== p ? i : -1))
     .filter((i) => i >= 0);
@@ -24,6 +27,7 @@ export function LudoGame({ mode }: { mode: Mode }) {
   }
   function roll() {
     if (rolled || winner >= 0) return;
+    playSound("dice");
     const d = 1 + Math.floor(Math.random() * 6);
     setDice(d);
     setRolled(true);
@@ -36,6 +40,7 @@ export function LudoGame({ mode }: { mode: Mode }) {
   }
   function move(i: number) {
     if (!rolled || !movable.includes(i) || winner >= 0) return;
+    playSound("move");
     const position = ludoMove(tokens[turn]?.[i] ?? -1, dice);
     setTokens((old) =>
       old.map((a, p) =>

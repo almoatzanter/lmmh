@@ -10,6 +10,9 @@ Release check: confirm offline reopening on the published address after publishi
 
 ## Current improvements
 
+- [ ] Unified offline game sound effects and mute controls
+- [ ] Audio tests and desktop/mobile interaction verification
+
 - [x] Five/six-letter solo word game and friend secrets, native keyboard support
 - [x] Billiards collision guide, drag aiming and cue power feedback
 - [x] Rule tests and desktop/mobile gameplay checks
