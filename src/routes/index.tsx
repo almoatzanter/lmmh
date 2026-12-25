@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  Gamepad2,
   LayoutGrid,
   Heart,
   Download,
@@ -186,7 +185,7 @@ function Home() {
       <aside className="sidebar">
         <Link to="/" className="brand" aria-label="لمّة الرئيسية">
           <span className="brand-mark">
-            <Gamepad2 size={29} />
+            <img src="/favicon.svg" alt="" width={52} height={52} />
           </span>
           <b>
             لمّة<span className="brand-dot">.</span>

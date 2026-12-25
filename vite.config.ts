@@ -13,7 +13,7 @@ export default defineConfig({
         includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"],
         workbox: {
           navigateFallback: null,
-          globPatterns: ["**/*.{js,css,html,png,svg,woff2,webmanifest}"],
+          globPatterns: ["**/*.{js,css,html,png,webp,svg,woff2,webmanifest}"],
           maximumFileSizeToCacheInBytes: 5000000,
           runtimeCaching: [
             {

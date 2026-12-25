@@ -1,65 +1,17 @@
+import word from "../assets/word-clay.webp";
+import property from "../assets/property-clay.webp";
+import pool from "../assets/pool-clay.webp";
+import ludo from "../assets/ludo-clay.webp";
+import tanks from "../assets/tanks-clay.webp";
+
+const illustrations: Record<string, string> = { word, property, pool, ludo, tanks };
+
 export function GameArt({ game }: { game: string }) {
+  const image = illustrations[game];
+  if (!image) return null;
   return (
-    <div className={`game-art art-${game}`} aria-hidden="true">
-      {game === "word" ? (
-        <div className="art-letters">
-          {["م", "غ", "ا", "م", "ر", "ة"].map((c, i) => (
-            <span key={i}>{c}</span>
-          ))}
-        </div>
-      ) : game === "property" ? (
-        <>
-          <div className="toy-house house-one">
-            <i />
-            <b>▥</b>
-          </div>
-          <div className="toy-house house-two">
-            <i />
-            <b>▥</b>
-          </div>
-          <div className="toy-coin">★</div>
-          <span className="toy-dice">⚄</span>
-        </>
-      ) : game === "pool" ? (
-        <>
-          <div className="mini-pool">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <b className="ball b8">8</b>
-            <b className="ball b3">3</b>
-            <b className="ball b1">1</b>
-            <b className="ball b0" />
-            <em />
-          </div>
-        </>
-      ) : game === "ludo" ? (
-        <>
-          <div className="mini-ludo">
-            <i />
-            <i />
-            <i />
-            <i />
-            <div>✦</div>
-          </div>
-          <span className="art-pawn pawn-one">♟</span>
-          <span className="art-pawn pawn-two">♟</span>
-          <span className="toy-dice">⚄</span>
-        </>
-      ) : (
-        <>
-          <div className="toy-tank">
-            <div className="tank-turret" />
-            <div className="tank-body" />
-            <div className="tank-treads">● ● ●</div>
-          </div>
-          <span className="tank-star">✦</span>
-          <span className="tank-smoke">☁</span>
-        </>
-      )}
+    <div className={`game-art illustrated-game art-${game}`} aria-hidden="true">
+      <img src={image} alt="" width={900} height={600} loading="lazy" decoding="async" />
     </div>
   );
 }

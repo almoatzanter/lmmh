@@ -149,13 +149,18 @@ button svg {
   color: var(--primary);
 }
 .brand-mark {
-  background: var(--lime);
-  width: 45px;
-  height: 45px;
+  width: 52px;
+  height: 52px;
   border-radius: 15px;
   display: grid;
   place-items: center;
-  transform: rotate(8deg);
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 5px 5px var(--shadow));
+}
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .sidebar-caption {
   font-size: 11px;
@@ -533,7 +538,7 @@ button svg {
 .game-card {
   background: var(--paper);
   border: 1px solid var(--border);
-  border-radius: 17px;
+  border-radius: 20px;
   overflow: hidden;
   transition:
     box-shadow 0.2s,
@@ -541,10 +546,10 @@ button svg {
 }
 .game-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 22px var(--shadow);
+  box-shadow: 0 12px 28px var(--shadow);
 }
 .card-visual {
-  height: 174px;
+  height: 190px;
   position: relative;
   overflow: hidden;
 }
@@ -731,6 +736,20 @@ footer span {
   align-items: center;
   justify-content: center;
   direction: ltr;
+}
+.game-art.illustrated-game {
+  overflow: hidden;
+  transform: none;
+}
+.illustrated-game img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.game-card:hover .illustrated-game img {
+  transform: scale(1.045);
 }
 .art-letters {
   display: grid;

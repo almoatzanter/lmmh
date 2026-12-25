@@ -21,3 +21,9 @@ Release check: confirm offline reopening on the published address after publishi
 
 - [x] Separate each game’s rules and CSS into its own folder; preserve shared styles and audio
 - [x] Verify rule tests and desktop/mobile gameplay after reorganizing
+
+## Lamma visual identity
+
+- [ ] Create a distinctive Lamma mark and matching app icons
+- [ ] Generate five coordinated game illustrations and update cards
+- [ ] Verify desktop/mobile appearance and offline asset inclusion
