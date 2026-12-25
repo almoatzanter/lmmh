@@ -109,8 +109,10 @@ export function TankGame({ mode }: { mode: Mode }) {
       setImpact(null);
       setTrail([]);
 
+      const shooterX = shooterTurn === 0 ? TANK_POSITIONS[0] : TANK_POSITIONS[1];
       const rawPath = tankTrajectory(aim.angle, aim.power, shooterTurn);
-      const path = rawPath.length > 0 ? rawPath : [{ x: TANK_POSITIONS[shooterTurn], y: 300 }];
+      const path: Point[] = rawPath.length > 0 ? rawPath : [{ x: shooterX, y: 300 }];
+
 
       let i = 0;
       const step = () => {
