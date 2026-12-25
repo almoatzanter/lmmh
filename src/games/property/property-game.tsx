@@ -195,10 +195,12 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   );
 
   const upgradeCurrent = useCallback(() => {
-    if (!rolled || !prop || prop.owner !== turn || prop.level >= 3 || (cash[turn] ?? 0) < UPGRADE_COST) {
-      return;
-    }
-    playSound("buy");
+        setCash((prev) =>
+      turn === 0
+        ? [Math.max(0, prev[0] - UPGRADE_COST), prev[1]]
+        : [prev[0], Math.max(0, prev[1] - UPGRADE_COST)],
+    );
+
     setCash((prev) => {
       const next: [number, number] = [...prev] as [number, number];
       next[turn] = Math.max(0, next[turn] - UPGRADE_COST);
