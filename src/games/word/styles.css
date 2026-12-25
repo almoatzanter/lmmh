@@ -1,0 +1,163 @@
+.word-length-options {
+  border: 0;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.word-length-options legend {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.word-length-options .mode-option {
+  padding: 14px 24px;
+}
+
+.word-form input,
+.secret-panel input {
+  font-size: 16px;
+}
+
+.word-grid {
+  display: grid;
+  gap: 7px;
+  max-width: 360px;
+  margin: 20px auto;
+}
+
+.word-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.letter {
+  aspect-ratio: 1;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.correct {
+  background: var(--pool-felt) !important;
+  color: var(--paper);
+  border-color: var(--pool-felt) !important;
+}
+
+.present {
+  background: var(--sun) !important;
+  color: var(--ink);
+  border-color: var(--sun) !important;
+}
+
+.absent {
+  background: var(--muted-foreground) !important;
+  color: var(--paper);
+  border-color: var(--muted-foreground) !important;
+}
+
+.word-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-size: 9px;
+  margin: 15px 0;
+  color: var(--muted-foreground);
+}
+
+.word-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.word-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.word-form {
+  display: flex;
+  gap: 10px;
+  max-width: 460px;
+  margin: 20px auto 0;
+}
+
+.word-form input,
+.secret-panel input {
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 9px;
+  flex: 1;
+  min-width: 0;
+  background: var(--background);
+}
+
+.feedback {
+  text-align: center;
+  color: var(--primary);
+  font-size: 11px;
+  min-height: 20px;
+  margin: 10px;
+}
+
+.arabic-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+  max-width: 480px;
+  margin: 10px auto;
+}
+
+.arabic-keys button {
+  background: var(--muted);
+  color: var(--foreground);
+  border-radius: 5px;
+  padding: 9px 12px;
+}
+
+.secret-panel {
+  display: grid;
+  gap: 18px;
+  max-width: 420px;
+  margin: 25px auto;
+  text-align: center;
+}
+
+.secret-panel p {
+  line-height: 1.8;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.big-emoji {
+  font-size: 65px;
+}
+
+
+@media (max-width: 560px) {
+.word-form {
+    gap: 7px;
+  }
+.word-form input {
+    font-size: 11px;
+  }
+.word-form button {
+    font-size: 11px;
+    padding: 12px;
+  }
+.word-legend {
+    font-size: 8px;
+    gap: 8px;
+  }
+.letter {
+    font-size: 22px;
+  }
+}

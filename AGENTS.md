@@ -33,3 +33,4 @@ use the editor.
 - Keep game rules in client-safe pure modules and game sessions in React components; all gameplay must be fully offline without server calls.
 - Register generated offline workers only through the guarded offline wrapper; previews never register a service worker.
 - Keep game audio in the shared lazy browser-only synthesizer so every game obeys the same mute control and requires no network assets.
+- Keep each game’s session, pure rules, and styles in `src/games/<game>/`; import rules locally and include game styles from the root stylesheet to preserve SSR and offline loading. Shared UI styles, audio, and types stay shared; `src/lib/game-rules.ts` is a compatibility re-export only.

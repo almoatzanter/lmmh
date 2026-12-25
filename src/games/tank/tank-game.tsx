@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
-import { tankTrajectory } from "../../lib/game-rules";
+import { tankTrajectory } from "./rules";
 import type { Mode } from "../types";
 export function TankGame({ mode }: { mode: Mode }) {
   const [turn, setTurn] = useState(0),

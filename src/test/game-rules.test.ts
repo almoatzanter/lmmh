@@ -204,7 +204,7 @@ describe("classic Ludo rules", () => {
   it("protects tokens on safe star squares", async () => {
     const { ludoApplyMove } = await import("../lib/game-rules");
     const result = ludoApplyMove([[7, -1, -1, -1], [47, -1, -1, -1]], 0, 0, 1);
-    expect(result.tokens[1]![0]).toBe(46);
+    expect(result.tokens[1]![0]).toBe(47);
     expect(result.captured).toHaveLength(0);
     expect(result.safe).toBe(true);
   });

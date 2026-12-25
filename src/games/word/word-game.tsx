@@ -8,7 +8,7 @@ import {
   isWordValid,
   keyboardMarks,
   type WordLength,
-} from "../../lib/game-rules";
+} from "./rules";
 import type { Mode } from "../types";
 export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength }) {
   const [answer, setAnswer] = useState(""),

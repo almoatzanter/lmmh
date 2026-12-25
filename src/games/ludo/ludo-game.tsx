@@ -4,7 +4,7 @@ import { useResultSound } from "../../hooks/use-game-sound";
 import {
   chooseLudoAiMove, ludoAdvance, ludoApplyMove, ludoCanMove, ludoHasWon,
   ludoThreeSixes, LUDO_FINISH, LUDO_SAFE_SQUARES,
-} from "../../lib/game-rules";
+} from "./rules";
 import type { Mode } from "../types";
 
 type Point = { r: number; c: number };

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { GameArt } from "../components/game-art";
-import type { WordLength } from "../lib/game-rules";
+import type { WordLength } from "../games/word/rules";
 import type { Mode } from "../games/types";
 import { WordGame } from "../games/word/word-game";
 import { PropertyGame } from "../games/property/property-game";

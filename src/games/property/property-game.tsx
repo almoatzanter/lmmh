@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
-import { rent } from "../../lib/game-rules";
+import { rent } from "./rules";
 import type { Mode } from "../types";
 
 const names = [

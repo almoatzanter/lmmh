@@ -1,0 +1,6 @@
+.tank-arena {
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  direction: ltr;
+}

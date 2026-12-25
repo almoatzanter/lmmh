@@ -5,7 +5,7 @@ import {
   evaluatePoolShot, initialBalls, initialPoolState, isStripe,
   physicsStep, placeCueBall, poolGuide, POCKETS, TABLE, validTargets,
   type Ball, type PoolState,
-} from "../../lib/game-rules";
+} from "./rules";
 import type { Mode } from "../types";
 
 const BALL_COLORS: Record<number, string> = {

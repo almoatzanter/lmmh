@@ -16,3 +16,8 @@ Release check: confirm offline reopening on the published address after publishi
 - [x] Five/six-letter solo word game and friend secrets, native keyboard support
 - [x] Billiards collision guide, drag aiming and cue power feedback
 - [x] Rule tests and desktop/mobile gameplay checks
+
+## Game file organization
+
+- [x] Separate each game’s rules and CSS into its own folder; preserve shared styles and audio
+- [x] Verify rule tests and desktop/mobile gameplay after reorganizing
