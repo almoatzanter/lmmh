@@ -154,12 +154,14 @@ export function PropertyGame({ mode }: { mode: Mode }) {
       setPositions(nextPositions);
       setSelectedCell(nextPos);
       setRolled(true);
-      setCash((prev) => {
-        const opponent = 1 - activeTurn;
-        const nextCash: [number, number] = [...prev] as [number, number];
-        nextCash[activeTurn] = Math.max(0, nextCash[activeTurn] + delta - rentPaid);
-        if (rentPaid > 0) {
-          nextCash[opponent] = nextCash[opponent] + rentPaid;
+            setCash((prev) => {
+        const nextCash: [number, number] = [prev[0], prev[1]];
+        if (activeTurn === 0) {
+          nextCash[0] = Math.max(0, nextCash[0] + delta - rentPaid);
+          if (rentPaid > 0) nextCash[1] += rentPaid;
+        } else {
+          nextCash[1] = Math.max(0, nextCash[1] + delta - rentPaid);
+          if (rentPaid > 0) nextCash[0] += rentPaid;
         }
         return nextCash;
       });
@@ -169,15 +171,17 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   );
 
   const buyCurrent = useCallback(
-    (activeTurn: number, currentPos: number, currentCash: [number, number], currentProps: Record<number, Property>) => {
-      const cellPrice = 100 + currentPos * 15;
-      if (NON_PROPERTY_CELLS.includes(currentPos) || currentProps[currentPos] || currentCash[activeTurn] < cellPrice) {
+          const balance = currentCash[activeTurn] ?? 0;
+      if (NON_PROPERTY_CELLS.includes(currentPos) || currentProps[currentPos] || balance < cellPrice) {
         return false;
       }
       playSound("buy");
-      setCash((prev) => {
-        const next: [number, number] = [...prev] as [number, number];
-        next[activeTurn] = Math.max(0, next[activeTurn] - cellPrice);
+      setCash((prev) =>
+        activeTurn === 0
+          ? [Math.max(0, prev[0] - cellPrice), prev[1]]
+          : [prev[0], Math.max(0, prev[1] - cellPrice)],
+      );
+
         return next;
       });
       setProperties((prev) => ({
