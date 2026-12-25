@@ -306,3 +306,37 @@
 @media (prefers-reduced-motion:reduce) {
 .ludo-piece.piece-ready,.ludo-piece.piece-return,.ludo-dice.is-rolling b { animation:none; }
 }
+
+
+/* Premium board finish: polished wood frame, porcelain squares and raised pieces */
+.ludo-board-frame { max-width:660px; padding:clamp(8px,1.8vw,14px); border:1px solid #e7d8c4; border-radius:28px; background:linear-gradient(135deg,#fff 0%,#f7efe4 48%,#e9dccb 100%); box-shadow:0 22px 48px #47301c1c,0 5px 12px #47301c12,inset 0 1px 0 #fff; }
+.ludo-board-classic { border:5px solid #fffaf1; border-radius:17px; background:radial-gradient(ellipse at 50% 50%,#fffdf8 0%,#f4ecdf 100%); box-shadow:0 8px 20px #402a1c22,inset 0 0 0 1px #c9b9a6,inset 0 0 22px #8b72501a; }
+.ludo-cell { border-color:#8d806b24; transition:background-color .18s ease,box-shadow .18s ease; }
+.ludo-cell.track { background:linear-gradient(145deg,#fffefa,#f6f0e6); }
+.ludo-cell.safe { background:radial-gradient(circle at 50% 45%,#fff8dc 0 22%,transparent 24%),linear-gradient(145deg,#fff0b9,#f2d98e); }
+.ludo-cell.safe .safe-star { color:#bd8b25; font-size:clamp(9px,1.55vw,18px); filter:drop-shadow(0 1px 0 #fff); }
+.ludo-cell.start-square { box-shadow:inset 0 0 0 3px var(--start-color),inset 0 0 0 5px #fff9; background:linear-gradient(145deg,color-mix(in srgb,var(--start-color) 28%,white),color-mix(in srgb,var(--start-color) 14%,#fff)); }
+.ludo-cell.lane-0 { background:linear-gradient(135deg,#e4d3f8,#cbb0ed); }
+.ludo-cell.lane-1 { background:linear-gradient(135deg,#ffe2c2,#f3c18e); }
+.ludo-cell.lane-2 { background:linear-gradient(135deg,#c9f1e2,#a1dfc9); }
+.ludo-cell.lane-3 { background:linear-gradient(135deg,#d7edff,#b2dafa); }
+.ludo-base { border:3px solid #fff; border-radius:9px; box-shadow:0 4px 10px #39291b24,inset 0 0 0 1px #ffffff55; }
+.base-purple { background:linear-gradient(145deg,#a77be1,#7042b5); }
+.base-orange { background:linear-gradient(145deg,#ffc078,#e17a22); }
+.base-mint { background:linear-gradient(145deg,#73d8b3,#269b75); }
+.base-sky { background:linear-gradient(145deg,#82caff,#397fc3); }
+.ludo-base span { background:radial-gradient(circle at 34% 28%,#fff 0 9%,#fff9 10% 20%,transparent 22%),linear-gradient(145deg,#fff,#f0e9df); border:3px solid #ffffffd9; box-shadow:inset 0 4px 9px #38271820,0 3px 6px #3020142b; }
+.ludo-center-art { border:3px solid #fff; border-radius:5px; background:#fffaf0; box-shadow:0 3px 10px #3d2a1e26; }
+.finish-crown { color:#a87916; background:radial-gradient(circle at 35% 25%,#fff 0 18%,#fff0c7 70%); box-shadow:0 2px 8px #5c3d1c38,inset 0 0 0 1px #d5b56a; }
+.ludo-piece { border:2px solid #fff; outline:1px solid #35231c22; box-shadow:0 4px 7px #21170f55,0 1px 1px #fff9 inset,0 -4px 5px #0002 inset; text-shadow:0 1px 2px #0005; transition:filter .16s ease,box-shadow .16s ease; }
+.ludo-piece::after { content:""; position:absolute; inset:18% 24% auto; height:22%; border-radius:50%; background:#ffffff9c; filter:blur(1px); pointer-events:none; }
+.piece-purple { --piece:#8651ce; } .piece-orange { --piece:#ef8a2f; } .piece-mint { --piece:#28a77b; } .piece-sky { --piece:#438fd4; }
+.ludo-piece.piece-ready { outline:2px solid #fff; box-shadow:0 0 0 5px color-mix(in srgb,var(--piece) 48%,transparent),0 6px 12px #0005; }
+.ludo-piece.piece-ready:hover { filter:brightness(1.12) saturate(1.12); }
+.ludo-dice b { border:1px solid #eadfce; border-radius:15px; color:#4b3765; background:linear-gradient(145deg,#fff,#f4ebdc); box-shadow:0 5px 12px #30201435,inset 0 1px 0 #fff; }
+.ludo-turn-panel { border-radius:18px; background:linear-gradient(135deg,#fff,#fff8ef); box-shadow:0 8px 20px #39271910; }
+.ludo-roll { background:linear-gradient(135deg,#8b5de5,#6840bd); box-shadow:0 4px 10px #7048bd40,inset 0 1px 0 #ffffff45; transition:transform .16s ease,filter .16s ease,box-shadow .16s ease; }
+.ludo-roll:not(:disabled):hover { transform:translateY(-2px); filter:brightness(1.08); box-shadow:0 7px 15px #7048bd50; }
+.ludo-new { transition:background .16s ease,transform .16s ease; } .ludo-new:hover { background:var(--muted); transform:translateY(-1px); }
+@media(max-width:520px) { .ludo-board-frame { padding:6px; border-radius:19px; } .ludo-board-classic { border-width:3px; border-radius:12px; } .ludo-base { border-width:2px; } }
+@media(prefers-reduced-motion:reduce) { .ludo-cell,.ludo-piece,.ludo-roll,.ludo-new { transition:none; } }
