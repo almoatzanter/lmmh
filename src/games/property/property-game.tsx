@@ -171,7 +171,14 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   );
 
   const buyCurrent = useCallback(
-          const balance = currentCash[activeTurn] ?? 0;
+    (
+      activeTurn: number,
+      currentPos: number,
+      currentCash: [number, number],
+      currentProps: Record<number, Property>,
+    ) => {
+      const cellPrice = 100 + currentPos * 15;
+      const balance = currentCash[activeTurn] ?? 0;
       if (NON_PROPERTY_CELLS.includes(currentPos) || currentProps[currentPos] || balance < cellPrice) {
         return false;
       }
@@ -181,9 +188,6 @@ export function PropertyGame({ mode }: { mode: Mode }) {
           ? [Math.max(0, prev[0] - cellPrice), prev[1]]
           : [prev[0], Math.max(0, prev[1] - cellPrice)],
       );
-
-        return next;
-      });
       setProperties((prev) => ({
         ...prev,
         [currentPos]: { owner: activeTurn, level: 0 },
@@ -195,23 +199,22 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   );
 
   const upgradeCurrent = useCallback(() => {
-        setCash((prev) =>
+    if (!rolled || !prop || prop.owner !== turn || prop.level >= 3 || (cash[turn] ?? 0) < UPGRADE_COST) {
+      return;
+    }
+    playSound("buy");
+    setCash((prev) =>
       turn === 0
         ? [Math.max(0, prev[0] - UPGRADE_COST), prev[1]]
         : [prev[0], Math.max(0, prev[1] - UPGRADE_COST)],
     );
-
-    setCash((prev) => {
-      const next: [number, number] = [...prev] as [number, number];
-      next[turn] = Math.max(0, next[turn] - UPGRADE_COST);
-      return next;
-    });
     setProperties((prev) => ({
       ...prev,
       [pos]: { owner: turn, level: prop.level + 1 },
     }));
     setMessage(`طوّرت ${names[pos]} إلى المستوى ${prop.level + 1}!`);
   }, [cash, pos, prop, rolled, turn]);
+
 
   const endTurn = useCallback(() => {
     setRolled(false);
