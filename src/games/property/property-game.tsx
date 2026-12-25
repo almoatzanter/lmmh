@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
 import { rent } from "./rules";
@@ -59,109 +59,206 @@ const icons = [
 ];
 
 const NON_PROPERTY_CELLS = [0, 2, 4, 6, 10, 12, 14, 16, 18, 22];
+const MAX_ROUNDS = 30;
+const INITIAL_CASH = 1500;
+const UPGRADE_COST = 80;
+const DICE_FACES = ["🎲", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 type Property = { owner: number; level: number };
 
 export function PropertyGame({ mode }: { mode: Mode }) {
-  const [positions, setPositions] = useState([0, 0]),
-    [cash, setCash] = useState([1500, 1500]),
-    [properties, setProperties] = useState<Record<number, Property>>({}),
-    [turn, setTurn] = useState(0),
-    [dice, setDice] = useState(0),
-    [rollCount, setRollCount] = useState(0),
-    [rolled, setRolled] = useState(false),
-    [round, setRound] = useState(0),
-    [message, setMessage] = useState("ارمِ النرد لبدء رحلتك!");
+  const [positions, setPositions] = useState<[number, number]>([0, 0]);
+  const [cash, setCash] = useState<[number, number]>([INITIAL_CASH, INITIAL_CASH]);
+  const [properties, setProperties] = useState<Record<number, Property>>({});
+  const [turn, setTurn] = useState(0);
+  const [dice, setDice] = useState(0);
+  const [rollCount, setRollCount] = useState(0);
+  const [rolled, setRolled] = useState(false);
+  const [round, setRound] = useState(0);
+  const [selectedCell, setSelectedCell] = useState<number>(0);
+  const [message, setMessage] = useState("ارمِ النرد لبدء رحلتك!");
 
-  const pos = positions[turn] ?? 0,
-    price = 100 + pos * 15,
-    isProperty = !NON_PROPERTY_CELLS.includes(pos),
-    prop = properties[pos];
+  const aiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const worth = (p: number) =>
-    (cash[p] ?? 0) +
-    Object.entries(properties)
-      .filter(([, v]) => v.owner === p)
-      .reduce((a, [k, v]) => a + (100 + Number(k) * 15) + v.level * 80, 0);
+  const pos = positions[turn] ?? 0;
+  const price = 100 + pos * 15;
+  const isProperty = !NON_PROPERTY_CELLS.includes(pos);
+  const prop = properties[pos];
+  const isAiTurn = mode === "computer" && turn === 1;
 
-  const over = cash.some((v) => v <= 0) || round >= 30;
-  const winner = worth(0) >= worth(1) ? 0 : 1;
+  const worths = useMemo(() => {
+    const calc = (player: number) =>
+      (cash[player] ?? 0) +
+      Object.entries(properties)
+        .filter(([, v]) => v.owner === player)
+        .reduce((sum, [k, v]) => sum + (100 + Number(k) * 15) + v.level * UPGRADE_COST, 0);
+    return [calc(0), calc(1)] as const;
+  }, [cash, properties]);
+
+  const over = cash.some((v) => v <= 0) || round >= MAX_ROUNDS;
+  const winner = worths[0] >= worths[1] ? 0 : 1;
   useResultSound(over, mode === "computer" && winner === 1);
 
-  function roll() {
-    if (rolled || over) return;
-    playSound("dice");
-    const d = 1 + Math.floor(Math.random() * 6),
-      old = positions[turn] ?? 0,
-      p = (old + d) % 24;
-    setDice(d);
-    setRollCount((n) => n + 1);
-    setPositions((a) => a.map((v, i) => (i === turn ? p : v)));
-    setRolled(true);
-    let delta = old + d >= 24 ? 200 : 0;
-    let text = `وصلت إلى ${names[p]}.`;
-    if ([4, 14].includes(p)) {
-      delta -= 100;
-      text += " ضريبة ١٠٠.";
+  const resetGame = useCallback(() => {
+    if (aiTimer.current) {
+      clearTimeout(aiTimer.current);
+      aiTimer.current = null;
     }
-    if ([2, 10, 16, 22].includes(p)) {
-      const bonus = Math.random() > 0.35 ? 120 : -80;
-      delta += bonus;
-      text += bonus > 0 ? " بطاقة حظ: +١٢٠!" : " صيانة: −٨٠.";
-    }
-    const owned = properties[p];
-    if (owned && owned.owner !== turn) {
-      const payment = rent(100 + p * 15, owned.level);
-      setCash((c) => c.map((v, i) => v + (i === turn ? delta - payment : payment)));
-      text += ` الإيجار: ${payment}.`;
-    } else setCash((c) => c.map((v, i) => v + (i === turn ? delta : 0)));
-    setMessage(text);
-  }
+    setPositions([0, 0]);
+    setCash([INITIAL_CASH, INITIAL_CASH]);
+    setProperties({});
+    setTurn(0);
+    setDice(0);
+    setRollCount(0);
+    setRolled(false);
+    setRound(0);
+    setSelectedCell(0);
+    setMessage("ارمِ النرد لبدء رحلتك!");
+  }, []);
 
-  function buy() {
-    if (!rolled || !isProperty || prop || (cash[turn] ?? 0) < price) return;
+  useEffect(() => {
+    resetGame();
+  }, [mode, resetGame]);
+
+  const rollTurn = useCallback(
+    (activeTurn: number, currentPositions: [number, number], currentProps: Record<number, Property>) => {
+      playSound("dice");
+      const d = 1 + Math.floor(Math.random() * 6);
+      const old = currentPositions[activeTurn] ?? 0;
+      const nextPos = (old + d) % names.length;
+      const nextPositions: [number, number] =
+        activeTurn === 0 ? [nextPos, currentPositions[1]] : [currentPositions[0], nextPos];
+
+      let delta = old + d >= names.length ? 200 : 0;
+      let text = `وصلت إلى ${names[nextPos]}.`;
+
+      if (nextPos === 4 || nextPos === 14) {
+        delta -= 100;
+        text += " ضريبة ١٠٠.";
+      }
+      if (nextPos === 2 || nextPos === 10 || nextPos === 16 || nextPos === 22) {
+        const bonus = Math.random() > 0.35 ? 120 : -80;
+        delta += bonus;
+        text += bonus > 0 ? " بطاقة حظ: +١٢٠!" : " صيانة: −٨٠.";
+      }
+
+      const owned = currentProps[nextPos];
+      let rentPaid = 0;
+      if (owned && owned.owner !== activeTurn) {
+        rentPaid = rent(100 + nextPos * 15, owned.level);
+        text += ` الإيجار: ${rentPaid}.`;
+      }
+
+      setDice(d);
+      setRollCount((n) => n + 1);
+      setPositions(nextPositions);
+      setSelectedCell(nextPos);
+      setRolled(true);
+      setCash((prev) => {
+        const opponent = 1 - activeTurn;
+        const nextCash: [number, number] = [...prev] as [number, number];
+        nextCash[activeTurn] = Math.max(0, nextCash[activeTurn] + delta - rentPaid);
+        if (rentPaid > 0) {
+          nextCash[opponent] = nextCash[opponent] + rentPaid;
+        }
+        return nextCash;
+      });
+      setMessage(text);
+    },
+    [],
+  );
+
+  const buyCurrent = useCallback(
+    (activeTurn: number, currentPos: number, currentCash: [number, number], currentProps: Record<number, Property>) => {
+      const cellPrice = 100 + currentPos * 15;
+      if (NON_PROPERTY_CELLS.includes(currentPos) || currentProps[currentPos] || currentCash[activeTurn] < cellPrice) {
+        return false;
+      }
+      playSound("buy");
+      setCash((prev) => {
+        const next: [number, number] = [...prev] as [number, number];
+        next[activeTurn] = Math.max(0, next[activeTurn] - cellPrice);
+        return next;
+      });
+      setProperties((prev) => ({
+        ...prev,
+        [currentPos]: { owner: activeTurn, level: 0 },
+      }));
+      setMessage(`اشتريت ${names[currentPos]}!`);
+      return true;
+    },
+    [],
+  );
+
+  const upgradeCurrent = useCallback(() => {
+    if (!rolled || !prop || prop.owner !== turn || prop.level >= 3 || (cash[turn] ?? 0) < UPGRADE_COST) {
+      return;
+    }
     playSound("buy");
-    setCash((c) => c.map((v, i) => (i === turn ? v - price : v)));
-    setProperties((p) => ({ ...p, [pos]: { owner: turn, level: 0 } }));
-    setMessage(`اشتريت ${names[pos]}!`);
-  }
+    setCash((prev) => {
+      const next: [number, number] = [...prev] as [number, number];
+      next[turn] = Math.max(0, next[turn] - UPGRADE_COST);
+      return next;
+    });
+    setProperties((prev) => ({
+      ...prev,
+      [pos]: { owner: turn, level: prop.level + 1 },
+    }));
+    setMessage(`طوّرت ${names[pos]} إلى المستوى ${prop.level + 1}!`);
+  }, [cash, pos, prop, rolled, turn]);
 
-  function end() {
+  const endTurn = useCallback(() => {
     setRolled(false);
     setTurn((t) => 1 - t);
     setRound((r) => r + 1);
-  }
+  }, []);
 
   useEffect(() => {
-    if (mode !== "computer" || turn !== 1 || over) return;
-    const t = setTimeout(() => {
-      if (!rolled) roll();
-      else {
-        if (isProperty && !prop && (cash[1] ?? 0) >= price) buy();
-        end();
+    if (!isAiTurn || over) return;
+    aiTimer.current = setTimeout(() => {
+      if (!rolled) {
+        rollTurn(1, positions, properties);
+      } else {
+        buyCurrent(1, pos, cash, properties);
+        endTurn();
       }
     }, 900);
-    return () => clearTimeout(t);
-  }, [turn, rolled, mode, over, pos, prop]);
 
-  const progress = Math.min(100, ((round + 1) / 30) * 100);
+    return () => {
+      if (aiTimer.current) {
+        clearTimeout(aiTimer.current);
+        aiTimer.current = null;
+      }
+    };
+  }, [buyCurrent, cash, endTurn, isAiTurn, over, pos, positions, properties, rollTurn, rolled]);
+
+  const progress = Math.min(100, ((round + 1) / MAX_ROUNDS) * 100);
+  const inspectedIsProp = !NON_PROPERTY_CELLS.includes(selectedCell);
+  const inspectedPrice = 100 + selectedCell * 15;
+  const inspectedProp = properties[selectedCell];
 
   return (
     <div>
       <div className="score-row property-scores">
-        <span className={turn === 0 ? "active-player player-one-card" : "player-one-card"}>
-          <span className="player-label">🚙 اللاعب الأول</span>
+        <span className={turn === 0 && !over ? "active-player player-one-card" : "player-one-card"}>
+          <span className="player-meta">
+            <span className="player-label">🚙 اللاعب الأول</span>
+            <span className="player-worth">الثروة: {worths[0]} 🪙</span>
+          </span>
           <b>{cash[0]} 🪙</b>
         </span>
-        <span className={turn === 1 ? "active-player player-two-card" : "player-two-card"}>
-          <span className="player-label">
-            🚕 {mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}
+        <span className={turn === 1 && !over ? "active-player player-two-card" : "player-two-card"}>
+          <span className="player-meta">
+            <span className="player-label">
+              🚕 {mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}
+            </span>
+            <span className="player-worth">الثروة: {worths[1]} 🪙</span>
           </span>
           <b>{cash[1]} 🪙</b>
         </span>
       </div>
 
-      <div className="property-board">
+      <div className="property-board" role="grid" aria-label="لوحة لعبة العقارات">
         {names.map((n, i) => {
           const r = i < 7 ? 1 : i < 12 ? i - 5 : i < 19 ? 7 : 25 - i;
           const c = i < 7 ? i + 1 : i < 12 ? 7 : i < 19 ? 19 - i : 1;
@@ -173,15 +270,19 @@ export function PropertyGame({ mode }: { mode: Mode }) {
             special ? "special-cell" : "",
             cellProp ? `owned-${cellProp.owner}` : "",
             positions.includes(i) ? "has-token" : "",
+            selectedCell === i ? "is-selected" : "",
           ]
             .filter(Boolean)
             .join(" ");
 
           return (
-            <div
+            <button
+              type="button"
               key={i}
               className={cellClasses}
               style={{ gridRow: r, gridColumn: c }}
+              onClick={() => setSelectedCell(i)}
+              aria-label={`${n}${!special ? `، السعر ${100 + i * 15}` : ""}${cellProp ? `، مملوك للاعب ${cellProp.owner + 1} مستوى ${cellProp.level}` : ""}`}
             >
               <span className="cell-icon" aria-hidden="true">
                 {icons[i] ?? "🏠"}
@@ -202,7 +303,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
                   ) : null,
                 )}
               </div>
-            </div>
+            </button>
           );
         })}
 
@@ -213,60 +314,77 @@ export function PropertyGame({ mode }: { mode: Mode }) {
           <h3>مدينة الأحلام</h3>
           <p>اشترِ، طوّر، وكن الأغنى!</p>
           <div key={rollCount} className={`dice ${dice ? "dice-pop" : ""}`}>
-            {dice ? ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][dice] : "🎲"}
+            {DICE_FACES[dice] ?? "🎲"}
           </div>
           <div className="round-progress" aria-hidden="true">
             <span style={{ width: `${progress}%` }} />
           </div>
-          <small>الجولة {Math.min(30, round + 1)} / ٣٠</small>
+          <small>
+            الجولة {Math.min(MAX_ROUNDS, round + 1)} / ٣٠
+          </small>
+          <div className="property-inspector" aria-live="polite">
+            <strong>{names[selectedCell]}</strong>
+            {inspectedIsProp ? (
+              <div>
+                السعر: {inspectedPrice} 🪙 ·{" "}
+                {inspectedProp
+                  ? `المالك: ${inspectedProp.owner === 0 ? "الأول" : mode === "computer" ? "الكمبيوتر" : "الثاني"} (مستوى ${inspectedProp.level}) · الإيجار: ${rent(inspectedPrice, inspectedProp.level)} 🪙`
+                  : "متاح للشراء"}
+              </div>
+            ) : (
+              <div>خانة خاصة</div>
+            )}
+          </div>
         </div>
       </div>
 
-      <p className="game-status" role="status">
+      <p className="game-status" role="status" aria-live="polite">
         {over
-          ? `🏆 الفائز: ${winner === 0 ? "اللاعب الأول" : mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"} · أعلى ثروة`
+          ? `🏆 الفائز: ${winner === 0 ? "اللاعب الأول" : mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"} · الثروة ${worths[winner]} 🪙`
           : message}
       </p>
 
-      {!over && (
-        <div className="game-actions">
-          <button
-            className="primary-button"
-            onClick={roll}
-            disabled={rolled || (mode === "computer" && turn === 1)}
-          >
-            ارمِ النرد
+      <div className="game-actions">
+        {over ? (
+          <button type="button" className="primary-button" onClick={resetGame}>
+            إعادة اللعب 🔄
           </button>
-          {rolled && isProperty && !prop && (
+        ) : (
+          <>
             <button
-              onClick={buy}
-              disabled={(cash[turn] ?? 0) < price || (mode === "computer" && turn === 1)}
+              type="button"
+              className="primary-button"
+              onClick={() => rollTurn(turn, positions, properties)}
+              disabled={rolled || isAiTurn}
             >
-              شراء · {price}
+              ارمِ النرد
             </button>
-          )}
-          {rolled && prop?.owner === turn && prop.level < 3 && (
-            <button
-              disabled={(cash[turn] ?? 0) < 80 || (mode === "computer" && turn === 1)}
-              onClick={() => {
-                playSound("buy");
-                setCash((c) => c.map((v, i) => (i === turn ? v - 80 : v)));
-                setProperties((p) => ({
-                  ...p,
-                  [pos]: { owner: turn, level: prop.level + 1 },
-                }));
-              }}
-            >
-              تطوير · ٨٠
-            </button>
-          )}
-          {rolled && (
-            <button onClick={end} disabled={mode === "computer" && turn === 1}>
-              إنهاء الدور ←
-            </button>
-          )}
-        </div>
-      )}
+            {rolled && isProperty && !prop && (
+              <button
+                type="button"
+                onClick={() => buyCurrent(turn, pos, cash, properties)}
+                disabled={(cash[turn] ?? 0) < price || isAiTurn}
+              >
+                شراء · {price}
+              </button>
+            )}
+            {rolled && prop?.owner === turn && prop.level < 3 && (
+              <button
+                type="button"
+                disabled={(cash[turn] ?? 0) < UPGRADE_COST || isAiTurn}
+                onClick={upgradeCurrent}
+              >
+                تطوير · {UPGRADE_COST}
+              </button>
+            )}
+            {rolled && (
+              <button type="button" onClick={endTurn} disabled={isAiTurn}>
+                إنهاء الدور ←
+              </button>
+            )}
+          </>
+        )}
+      </div>
 
       <p className="rules-note">
         مرور البداية +٢٠٠. اشترِ العقارات واجمع الإيجار؛ طوّر حتى ٣ مرات. يفوز الأغنى بعد ٣٠ دوراً
