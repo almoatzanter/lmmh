@@ -27,3 +27,15 @@ Release check: confirm offline reopening on the published address after publishi
 - [ ] Create a distinctive Lamma mark and matching app icons
 - [ ] Generate five coordinated game illustrations and update cards
 - [ ] Verify desktop/mobile appearance and offline asset inclusion
+
+
+## Local progress update
+
+- [x] Persist favorites on the current device
+- [x] Track started sessions and unique games played locally
+- [x] Add three lightweight achievements to the home screen
+- [x] Keep progress optional: blocked/unavailable browser storage never blocks gameplay
+- [ ] Verify on target browsers and confirm production PWA cache behavior after publishing
+
+- [x] Add selectable easy / normal / hard computer opponents to Ludo and billiards
+- [x] Keep difficulty selection local to each game session; no online opponent service

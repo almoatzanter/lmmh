@@ -16,3 +16,13 @@ This update is a visual-only refresh of the existing Arabic RTL home screen.
 
 ## Verify locally
 Run `npm install`, then `npm run lint`, `npm run test`, and `npm run build`.
+
+
+## Local progress update
+
+- Favorites now persist on the current device.
+- The home screen shows locally stored play counts and three simple achievements.
+- No account, server, analytics endpoint, or network dependency was added.
+- If browser storage is unavailable, games remain playable and the progress panel simply cannot retain changes.
+
+- Ludo and billiards now expose three local computer difficulty levels.
