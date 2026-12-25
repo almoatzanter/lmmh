@@ -126,8 +126,7 @@ export function TankGame({ mode }: { mode: Mode }) {
           flightTimer.current = setTimeout(step, STEP_MS);
           return;
         }
-
-        const hit = point ?? path[path.length - 1];
+        const hit: Point = point ?? path[path.length - 1] ?? { x: shooterX, y: 300 };
         const targetIndex = shooterTurn === 0 ? 1 : 0;
         const targetX = TANK_POSITIONS[targetIndex];
         const dist = Math.hypot(hit.x - targetX, hit.y - 330);
