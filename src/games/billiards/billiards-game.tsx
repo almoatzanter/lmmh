@@ -28,20 +28,48 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
   const draw = useCallback(() => {
     const el=canvas.current,ctx=el?.getContext("2d"); if(!el||!ctx)return;
     const c=ctx; c.clearRect(0,0,700,400);
-    const wood=c.createLinearGradient(0,0,700,400); wood.addColorStop(0,"#6b351d");wood.addColorStop(.45,"#b8793d");wood.addColorStop(1,"#4b2418");
-    c.fillStyle=wood;c.fillRect(0,0,700,400); c.fillStyle="#24130f";c.fillRect(9,9,682,382);
-    c.fillStyle="#123e30";c.fillRect(20,20,660,360);
-    const felt=c.createLinearGradient(30,30,640,370);felt.addColorStop(0,getComputedStyle(document.documentElement).getPropertyValue("--pool-felt").trim()||"#17664d");felt.addColorStop(.5,"#17634a");felt.addColorStop(1,"#0e4939");
+    // Layered walnut cabinet with a softly lit bevel.
+    const cabinet=c.createLinearGradient(0,0,700,400);
+    cabinet.addColorStop(0,"#f0c58b");cabinet.addColorStop(.12,"#8a4d2b");
+    cabinet.addColorStop(.48,"#bd8047");cabinet.addColorStop(.82,"#6d3923");cabinet.addColorStop(1,"#321b15");
+    c.fillStyle=cabinet;c.fillRect(0,0,700,400);
+    c.save();c.shadowColor="#160b08aa";c.shadowBlur=16;c.shadowOffsetY=7;
+    c.fillStyle="#291712";c.beginPath();c.roundRect(8,8,684,384,17);c.fill();c.restore();
+    const rail=c.createLinearGradient(0,10,0,390);
+    rail.addColorStop(0,"#d9a66c");rail.addColorStop(.18,"#754126");rail.addColorStop(.5,"#4a281c");rail.addColorStop(.82,"#754126");rail.addColorStop(1,"#d29b5d");
+    c.fillStyle=rail;c.beginPath();c.roundRect(17,17,666,366,13);c.fill();
+    c.fillStyle="#173f32";c.fillRect(25,25,650,350);
+    const felt=c.createLinearGradient(28,25,660,375);
+    felt.addColorStop(0,getComputedStyle(document.documentElement).getPropertyValue("--pool-felt").trim()||"#247b5b");
+    felt.addColorStop(.48,"#17694d");felt.addColorStop(1,"#0b3f31");
     c.fillStyle=felt;c.fillRect(31,31,638,338);
     c.save();c.beginPath();c.rect(31,31,638,338);c.clip();
-    for(let i=0;i<1500;i++){const x=(i*97)%638+31,y=(i*193)%338+31;c.fillStyle=i%2?"#ffffff08":"#00180e0a";c.fillRect(x,y,1,1);}
-    const vignette=c.createRadialGradient(350,200,90,350,200,390);vignette.addColorStop(0,"#ffffff00");vignette.addColorStop(1,"#00150e66");c.fillStyle=vignette;c.fillRect(31,31,638,338);c.restore();
-    // Cushions and table markings
-    c.strokeStyle="#d7b17b";c.lineWidth=2;c.strokeRect(35,35,630,330);
+    // Fine cloth grain, subtle enough not to interfere with aiming.
+    for(let i=0;i<2600;i++){const x=(i*97)%638+31,y=(i*193)%338+31;c.fillStyle=i%2?"#ffffff09":"#00180e0d";c.fillRect(x,y,1,1);}
+    const clothGlow=c.createRadialGradient(350,175,30,350,200,390);
+    clothGlow.addColorStop(0,"#ffffff12");clothGlow.addColorStop(1,"#00150e72");
+    c.fillStyle=clothGlow;c.fillRect(31,31,638,338);
+    c.restore();
+    // Raised cushion edge and clean playing-field inlay.
+    c.strokeStyle="#e8c58e";c.lineWidth=3;c.strokeRect(29,29,642,342);
+    c.strokeStyle="#422417";c.lineWidth=2;c.strokeRect(34,34,632,332);
+    c.strokeStyle="#ffffff35";c.lineWidth=1;c.strokeRect(37,37,626,326);
     c.strokeStyle="#ffffff72";c.lineWidth=1.3;c.setLineDash([5,5]);c.beginPath();c.moveTo(TABLE.headString,38);c.lineTo(TABLE.headString,362);c.stroke();c.setLineDash([]);
     c.fillStyle="#f3e1b7";for(const [x,y] of [[150,200],[TABLE.footSpot,200]] as const){c.beginPath();c.arc(x,y,2.3,0,Math.PI*2);c.fill();}
-    // Six recessed pockets
-    POCKETS.forEach((p,i)=>{c.save();c.shadowColor="#000";c.shadowBlur=12;c.shadowOffsetY=3;c.beginPath();c.arc(p.x,p.y,p.radius+3,0,Math.PI*2);c.fillStyle="#25150f";c.fill();c.restore();c.beginPath();c.arc(p.x,p.y,p.radius,0,Math.PI*2);const pg=c.createRadialGradient(p.x-4,p.y-5,2,p.x,p.y,p.radius);pg.addColorStop(0,"#050606");pg.addColorStop(1,"#000");c.fillStyle=pg;c.fill();c.strokeStyle="#b58a57";c.lineWidth=2;c.stroke();if(i%2===0){c.strokeStyle="#d5b17a66";c.lineWidth=1;c.beginPath();c.arc(p.x,p.y,p.radius+4,-.8,.8);c.stroke();}});
+    // Six deep leather-lined pockets with brass-like rims.
+    POCKETS.forEach((p)=>{
+      c.save();c.shadowColor="#000000b8";c.shadowBlur=13;c.shadowOffsetY=4;
+      c.beginPath();c.arc(p.x,p.y,p.radius+5,0,Math.PI*2);
+      const rim=c.createRadialGradient(p.x-5,p.y-6,2,p.x,p.y,p.radius+5);
+      rim.addColorStop(0,"#d9b77f");rim.addColorStop(.55,"#7d512e");rim.addColorStop(1,"#2a1711");
+      c.fillStyle=rim;c.fill();c.restore();
+      c.beginPath();c.arc(p.x,p.y,p.radius,0,Math.PI*2);
+      const pg=c.createRadialGradient(p.x-5,p.y-6,1,p.x,p.y,p.radius);
+      pg.addColorStop(0,"#101513");pg.addColorStop(.7,"#030605");pg.addColorStop(1,"#000");
+      c.fillStyle=pg;c.fill();c.strokeStyle="#d5ad70";c.lineWidth=1.5;c.stroke();
+      c.beginPath();c.arc(p.x-2,p.y-3,p.radius*.72,Math.PI*1.05,Math.PI*1.8);
+      c.strokeStyle="#ffffff20";c.lineWidth=1.2;c.stroke();
+    });
     // Rail sights
     for(let i=0;i<7;i++){const x=90+i*86;c.fillStyle="#e7c48c";c.beginPath();c.moveTo(x,23);c.lineTo(x+4,27);c.lineTo(x,31);c.lineTo(x-4,27);c.fill();c.beginPath();c.moveTo(x,369);c.lineTo(x+4,373);c.lineTo(x,377);c.lineTo(x-4,373);c.fill();}
     const cue=balls.current.find(b=>b.id===0&&b.active);
@@ -60,13 +88,34 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       const sx=cue.x-dx/d*(25+pull),sy=cue.y-dy/d*(25+pull),ex=cue.x-dx/d*(115+pull),ey=cue.y-dy/d*(115+pull);
         c.lineCap="round";c.strokeStyle="#2a160d";c.lineWidth=8;c.beginPath();c.moveTo(sx,sy);c.lineTo(ex,ey);c.stroke();const cg=c.createLinearGradient(sx,sy,ex,ey);cg.addColorStop(0,"#f1d4a0");cg.addColorStop(.55,"#a76a36");cg.addColorStop(1,"#4a2919");c.strokeStyle=cg;c.lineWidth=5;c.beginPath();c.moveTo(sx,sy);c.lineTo(ex,ey);c.stroke();c.strokeStyle="#ded8ca";c.lineWidth=4;c.beginPath();c.moveTo(ex+dx/d*23,ey+dy/d*23);c.lineTo(ex+dx/d*35,ey+dy/d*35);c.stroke();c.strokeStyle="#f3eee3";c.lineWidth=2;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-dx/d*5,sy-dy/d*5);c.stroke();c.restore();
     }
-    // Ball rendering with drop shadow, radial shading, stripes and number medallions
-    balls.current.forEach(b=>{if(!b.active)return;const r=TABLE.radius;c.save();c.shadowColor="#00150f99";c.shadowBlur=5;c.shadowOffsetX=2;c.shadowOffsetY=4;c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.fillStyle="#050b08";c.fill();c.restore();
-      c.save();c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.clip();const base=b.id===0?"#fff":BALL_COLORS[b.id]||"#fff";
-      const grad=c.createRadialGradient(b.x-r*.38,b.y-r*.42,1,b.x+r*.2,b.y+r*.2,r*1.2);grad.addColorStop(0,b.id===0?"#fff":"#ffffff");grad.addColorStop(.28,base);grad.addColorStop(1,"#101318");c.fillStyle=grad;c.fillRect(b.x-r,b.y-r,r*2,r*2);
-      if(isStripe(b.id)){c.fillStyle="#f9f8f1";c.fillRect(b.x-r,b.y-r*.48,r*2,r*.96);c.fillStyle=base;c.fillRect(b.x-r,b.y-r*.25,r*2,r*.5);}
-      c.restore();if(b.id>0){c.beginPath();c.arc(b.x,b.y,4.6,0,Math.PI*2);c.fillStyle="#fffdf2";c.fill();c.fillStyle="#151515";c.font="bold 6.7px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText(String(b.id),b.x,b.y+.3);}
-      c.beginPath();c.arc(b.x-r*.34,b.y-r*.38,2.1,0,Math.PI*2);c.fillStyle="#ffffffb8";c.fill();
+    // Glossy billiard balls: grounded shadow, rich sphere shading and crisp number discs.
+    balls.current.forEach(b=>{
+      if(!b.active)return;
+      const r=TABLE.radius;
+      c.save();c.shadowColor="#00150fbb";c.shadowBlur=7;c.shadowOffsetX=2.5;c.shadowOffsetY=4;
+      c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.fillStyle="#050b08";c.fill();c.restore();
+      c.save();c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.clip();
+      const base=b.id===0?"#fff":BALL_COLORS[b.id]||"#fff";
+      const grad=c.createRadialGradient(b.x-r*.42,b.y-r*.48,1,b.x+r*.18,b.y+r*.24,r*1.28);
+      grad.addColorStop(0,"#ffffff");grad.addColorStop(.16,b.id===0?"#fff":base);
+      grad.addColorStop(.66,base);grad.addColorStop(1,"#090d0d");
+      c.fillStyle=grad;c.fillRect(b.x-r,b.y-r,r*2,r*2);
+      if(isStripe(b.id)){
+        c.fillStyle="#fffdf5";c.fillRect(b.x-r,b.y-r*.48,r*2,r*.96);
+        c.fillStyle=base;c.fillRect(b.x-r,b.y-r*.23,r*2,r*.46);
+      }
+      const shine=c.createRadialGradient(b.x-r*.42,b.y-r*.48,.2,b.x-r*.25,b.y-r*.28,r*.68);
+      shine.addColorStop(0,"#ffffffb8");shine.addColorStop(.35,"#ffffff38");shine.addColorStop(1,"#ffffff00");
+      c.fillStyle=shine;c.fillRect(b.x-r,b.y-r,r*2,r*2);
+      c.restore();
+      if(b.id>0){
+        c.beginPath();c.arc(b.x,b.y,4.9,0,Math.PI*2);c.fillStyle="#fffdf4";c.fill();
+        c.strokeStyle="#17171755";c.lineWidth=.6;c.stroke();
+        c.fillStyle="#171717";c.font="bold 6.7px Arial";c.textAlign="center";c.textBaseline="middle";
+        c.fillText(String(b.id),b.x,b.y+.3);
+      }
+      c.beginPath();c.arc(b.x-r*.36,b.y-r*.4,2.3,0,Math.PI*2);
+      c.fillStyle="#ffffffd9";c.fill();
     });
     if(game.ballInHand){c.save();c.fillStyle="#fff";c.font="bold 13px sans-serif";c.textAlign="center";c.fillText("اختر مكان الكرة البيضاء",350,18);c.restore();}
   },[power,turn,over,game.ballInHand]);

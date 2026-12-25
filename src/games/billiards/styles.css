@@ -57,3 +57,18 @@
 }
 
 .pool-pending { margin-top:9px; color:var(--muted-foreground); font-size:10px; }
+
+
+/* Tournament-table presentation */
+.pool-canvas { border:1px solid #6d452d; border-radius:22px; background:#173f32; box-shadow:0 20px 42px #24160e2b,0 5px 12px #24160e1c,inset 0 1px 0 #ffffff55; cursor:crosshair; }
+.pool-heading { padding:3px 2px; }
+.pool-kicker { display:inline-flex; align-items:center; gap:6px; color:#9a6b3e; letter-spacing:.08em; }
+.pool-kicker::before { content:""; width:7px; height:7px; border-radius:50%; background:#30a879; box-shadow:0 0 0 3px #30a87920; }
+.pool-new-game { border-color:#eadbca; background:linear-gradient(145deg,#fff,#f8efe4); box-shadow:0 3px 8px #3b281713; transition:transform .16s ease,box-shadow .16s ease; }
+.pool-new-game:hover { transform:translateY(-1px); box-shadow:0 6px 12px #3b281720; }
+.pool-player { border-radius:16px; background:linear-gradient(145deg,#fff,#fbf5ed); box-shadow:0 4px 12px #3b28170c; }
+.pool-player.is-turn { border-color:#32a77b; box-shadow:0 0 0 2px #32a77b22,0 6px 15px #32a77b16; }
+.pool-status { border-radius:15px; background:linear-gradient(135deg,#fff,#f8f1e8); line-height:1.7; }
+.pool-controls .primary-button { box-shadow:0 5px 12px #6f4ab633; transition:transform .16s ease,filter .16s ease; }
+.pool-controls .primary-button:not(:disabled):hover { transform:translateY(-2px); filter:brightness(1.06); }
+@media(max-width:520px) { .pool-canvas { border-radius:14px; } .pool-score-row { gap:7px; } }
