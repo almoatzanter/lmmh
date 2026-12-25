@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
 import {
@@ -10,46 +10,136 @@ import {
   type WordLength,
 } from "./rules";
 import type { Mode } from "../types";
+
+const MAX_ATTEMPTS = 6;
+
+const KEYBOARD_ROWS = [
+  ["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "د"],
+  ["ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك", "ط"],
+  ["ئ", "ء", "ؤ", "ر", "ى", "ة", "و", "ز", "ظ"],
+] as const;
+
+const MARK_LABELS: Record<string, string> = {
+  correct: "حرف صحيح في مكانه",
+  present: "حرف موجود في مكان آخر",
+  absent: "حرف غير موجود",
+};
+
 export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength }) {
-  const [answer, setAnswer] = useState(""),
-    [secret, setSecret] = useState(""),
-    [rows, setRows] = useState<string[]>([]),
-    [input, setInput] = useState(""),
-    [message, setMessage] = useState(""),
-    inputRef = useRef<HTMLInputElement>(null);
+  const [answer, setAnswer] = useState("");
+  const [secret, setSecret] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
+  const [rows, setRows] = useState<string[]>([]);
+  const [input, setInput] = useState("");
+  const [message, setMessage] = useState("");
+  const [shakeRow, setShakeRow] = useState<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const label = length === 5 ? "٥" : "٦";
-  const marks = keyboardMarks(rows, answer);
-  const won = rows.some((w) => normalizeWord(w) === normalizeWord(answer)),
-    over = won || rows.length >= 6;
-  useResultSound(over, !won);
+
+  // إعادة ضبط الحالة بالكامل عند تغيير النمط أو عدد الأحرف
   useEffect(() => {
+    setRows([]);
+    setInput("");
+    setMessage("");
+    setSecret("");
+    setShowSecret(false);
+    setShakeRow(null);
+
     if (mode === "computer") {
       const words = wordsForLength(length);
       setAnswer(words[Math.floor(Math.random() * words.length)] ?? "");
+    } else {
+      setAnswer("");
     }
   }, [mode, length]);
+
   useEffect(() => {
     if (answer) inputRef.current?.focus();
   }, [answer]);
-  function submit() {
+
+  // تخزين نتائج التقييم وعلامات لوحة المفاتيح لتقليل الحسابات
+  const gradedRows = useMemo(
+    () => rows.map((word) => gradeWord(word, answer)),
+    [rows, answer]
+  );
+
+  const marks = useMemo(() => keyboardMarks(rows, answer), [rows, answer]);
+
+  const normalizedAnswer = useMemo(() => normalizeWord(answer), [answer]);
+  const won = useMemo(
+    () => Boolean(normalizedAnswer) && rows.some((w) => normalizeWord(w) === normalizedAnswer),
+    [rows, normalizedAnswer]
+  );
+  const over = won || rows.length >= MAX_ATTEMPTS;
+
+  useResultSound(over, !won);
+
+  const triggerShake = useCallback((rowIndex: number) => {
+    setShakeRow(rowIndex);
+    window.setTimeout(() => {
+      setShakeRow((current) => (current === rowIndex ? null : current));
+    }, 400);
+  }, []);
+
+  const submit = useCallback(() => {
     if (over || !answer) return;
     const w = normalizeWord(input);
+
     if (!isWordValid(w, length)) {
       playSound("error");
       setMessage(`اكتب كلمة عربية من ${label} أحرف، دون مسافات.`);
+      triggerShake(rows.length);
       return;
     }
-    if (rows.includes(w)) {
+
+    if (rows.some((r) => normalizeWord(r) === w)) {
       playSound("error");
       setMessage("جرّب كلمة أخرى، هذه الكلمة سبق استخدامها.");
+      triggerShake(rows.length);
       return;
     }
+
     setRows((r) => [...r, w]);
-    if (w !== normalizeWord(answer) && rows.length < 5) playSound("guess");
+    if (w !== normalizedAnswer && rows.length < MAX_ATTEMPTS - 1) {
+      playSound("guess");
+    }
     setInput("");
     setMessage("");
-  }
-  if (!answer)
+  }, [over, answer, input, length, label, rows, normalizedAnswer, triggerShake]);
+
+  // دعم اختصارات لوحة المفاتيح الفعلية عندما لا يكون التركيز داخل حقل نصي
+  useEffect(() => {
+    if (!answer || over) return;
+
+    function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+        return;
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submit();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        playSound("key");
+        setInput((v) => v.slice(0, -1));
+      } else if (/^[\u0621-\u064A]$/.test(e.key)) {
+        e.preventDefault();
+        const ch = normalizeWord(e.key);
+        if (ch) {
+          playSound("key");
+          setInput((v) => (v.length < length ? v + ch : v));
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [answer, over, length, submit]);
+
+  if (!answer) {
     return (
       <form
         className="secret-panel"
@@ -59,33 +149,58 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
           if (isWordValid(w, length)) {
             setAnswer(w);
             setSecret("");
+            setShowSecret(false);
             setMessage("");
             playSound("start");
-          } else { playSound("error"); setMessage(`الكلمة يجب أن تتكون من ${label} أحرف عربية.`); }
+          } else {
+            playSound("error");
+            setMessage(`الكلمة يجب أن تتكون من ${label} أحرف عربية.`);
+          }
         }}
       >
-        <span className="big-emoji">🤫</span>
+        <span className="big-emoji" aria-hidden="true">
+          🤫
+        </span>
         <h3>اللاعب الأول يختار الكلمة</h3>
         <p>اكتب كلمة من {label} أحرف، ثم مرّر الجهاز للاعب الثاني.</p>
-        <input
-          type="password"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          aria-label="الكلمة السرية"
-          value={secret}
-          onChange={(e) => setSecret(e.target.value)}
-          maxLength={12}
-        />
+        <div className="secret-input-wrap">
+          <input
+            type={showSecret ? "text" : "password"}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-label="الكلمة السرية"
+            placeholder={`كلمة من ${label} أحرف`}
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
+            maxLength={12}
+          />
+          <button
+            type="button"
+            className="secret-toggle"
+            aria-label={showSecret ? "إخفاء الكلمة" : "إظهار الكلمة"}
+            aria-pressed={showSecret}
+            onClick={() => setShowSecret((prev) => !prev)}
+          >
+            {showSecret ? "إخفاء" : "إظهار"}
+          </button>
+        </div>
         <button className="primary-button" type="submit">
           إخفاء الكلمة وابدأ
         </button>
-        <p role="status">{message}</p>
+        <p role="status" aria-live="polite">
+          {message}
+        </p>
       </form>
     );
+  }
+
   return (
-    <div className="word-game">
-      <div className="game-status" role="status">
+    <div
+      className="word-game"
+      style={{ "--word-length": length } as CSSProperties}
+    >
+      <div className="game-status" role="status" aria-live="polite">
         {over
           ? won
             ? "🎉 أحسنت! خمّنت الكلمة."
@@ -97,38 +212,62 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
           {label} أحرف · {rows.length} / ٦ محاولات
         </small>
       </div>
-      <div className="word-grid">
-        {Array.from({ length: 6 }, (_, r) => (
-          <div
-            className="word-row"
-            style={{ gridTemplateColumns: `repeat(${length}, 1fr)` }}
-            key={r}
-          >
-            {Array.from({ length }, (_, c) => {
-              const w = rows[r];
-              return (
-                <span className={`letter ${w ? gradeWord(w, answer)[c] : ""}`} key={c}>
-                  {w?.[c] ?? (r === rows.length ? input[c] : "")}
-                </span>
-              );
-            })}
-          </div>
-        ))}
+
+      <div className="word-grid" role="grid" aria-label="شبكة تخمين الكلمة">
+        {Array.from({ length: MAX_ATTEMPTS }, (_, r) => {
+          const w = rows[r];
+          const rowGrades = gradedRows[r];
+          const isCurrent = r === rows.length && !over;
+
+          return (
+            <div
+              className={`word-row ${shakeRow === r ? "is-shaking" : ""}`}
+              role="row"
+              key={r}
+            >
+              {Array.from({ length }, (_, c) => {
+                const char = w?.[c] ?? (isCurrent ? input[c] ?? "" : "");
+                const status = rowGrades?.[c] ?? "";
+                const ariaLabel = char
+                  ? `${char}${status ? ` - ${MARK_LABELS[status] ?? ""}` : ""}`
+                  : "خانة فارغة";
+
+                return (
+                  <span
+                    role="gridcell"
+                    aria-label={ariaLabel}
+                    className={`letter ${status} ${w ? "is-revealed" : char ? "is-filled" : ""}`}
+                    style={
+                      w
+                        ? ({ "--reveal-delay": `${c * 75}ms` } as CSSProperties)
+                        : undefined
+                    }
+                    key={c}
+                  >
+                    {char}
+                  </span>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
-      <div className="word-legend">
+
+      <div className="word-legend" aria-label="دليل الألوان">
         <span>
-          <i className="correct" />
+          <i className="correct" aria-hidden="true" />
           حرف ومكان صحيح
         </span>
         <span>
-          <i className="present" />
+          <i className="present" aria-hidden="true" />
           حرف صحيح بمكان آخر
         </span>
         <span>
-          <i className="absent" />
+          <i className="absent" aria-hidden="true" />
           غير موجود
         </span>
       </div>
+
       {!over && (
         <form
           className="word-form"
@@ -149,43 +288,76 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
             placeholder={`اكتب كلمة من ${label} أحرف`}
             value={input}
             maxLength={12}
-            onChange={(e) => { setInput(normalizeWord(e.target.value).slice(0, length)); playSound("key"); }}
+            onChange={(e) => {
+              setInput(normalizeWord(e.target.value).slice(0, length));
+              playSound("key");
+            }}
           />
           <button className="primary-button" type="submit">
             تحقق ↵
           </button>
         </form>
       )}
-      <p className="feedback" role="status">
+
+      <p className="feedback" role="status" aria-live="polite">
         {message}
       </p>
+
       {!over && (
-        <div className="arabic-keys">
-          {[..."ضصثقفغعهخحجدشسيبلاتنمكطئءؤرلاىةوزظ"]
-            .filter((c, i, a) => a.indexOf(c) === i)
-            .map((c) => (
-              <button
-                key={c}
-                className={marks[c] ?? ""}
-                onClick={() => {
-                  playSound("key");
-                  setInput((v) => (v.length < length ? v + c : v));
-                  inputRef.current?.focus();
-                }}
-              >
-                {c}
-              </button>
-            ))}
-          <button
-            aria-label="حذف حرف"
-            onClick={() => {
-              playSound("key");
-              setInput((v) => v.slice(0, -1));
-              inputRef.current?.focus();
-            }}
-          >
-            ⌫
-          </button>
+        <div className="arabic-keys" role="group" aria-label="لوحة المفاتيح العربية">
+          {KEYBOARD_ROWS.map((row, rowIndex) => (
+            <div className="arabic-key-row" key={rowIndex}>
+              {rowIndex === 2 && (
+                <button
+                  type="button"
+                  className="key-action submit"
+                  aria-label="إرسال التخمين"
+                  onClick={() => {
+                    submit();
+                    inputRef.current?.focus();
+                  }}
+                >
+                  ↵
+                </button>
+              )}
+
+              {row.map((c) => {
+                const status = marks[c] ?? "";
+                return (
+                  <button
+                    type="button"
+                    key={c}
+                    className={status}
+                    aria-label={
+                      status ? `${c} - ${MARK_LABELS[status] ?? ""}` : c
+                    }
+                    onClick={() => {
+                      playSound("key");
+                      setInput((v) => (v.length < length ? v + c : v));
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+
+              {rowIndex === 2 && (
+                <button
+                  type="button"
+                  className="key-action"
+                  aria-label="حذف حرف"
+                  onClick={() => {
+                    playSound("key");
+                    setInput((v) => v.slice(0, -1));
+                    inputRef.current?.focus();
+                  }}
+                >
+                  ⌫
+                </button>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>
