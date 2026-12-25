@@ -1,6 +1,136 @@
 .tank-arena {
   width: 100%;
+  aspect-ratio: 2 / 1;
+  max-height: 460px;
+  display: block;
   border-radius: 18px;
   overflow: hidden;
   direction: ltr;
+  border: 1px solid var(--border);
+}
+
+.tank-trail {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 7;
+  opacity: 0.7;
+}
+
+.tank-impact-ring {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impact-pulse 0.55s ease-out forwards;
+}
+
+.tank-impact-core {
+  fill: var(--sun);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impact-core-pop 0.55s ease-out forwards;
+}
+
+.tank-hud-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tank-hp-bar {
+  width: 72px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.tank-hp-fill {
+  height: 100%;
+  background: var(--pool-felt);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.tank-hp-fill.is-low {
+  background: var(--coral);
+}
+
+.tank-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.tank-step-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tank-step-btn {
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.tank-step-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tank-arena:focus-visible,
+.tank-step-btn:focus-visible,
+.game-actions input[type="range"]:focus-visible,
+.primary-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@keyframes impact-pulse {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes impact-core-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tank-impact-ring,
+  .tank-impact-core {
+    animation: none;
+  }
+
+  .tank-hp-fill {
+    transition: none;
+  }
 }
