@@ -31,6 +31,7 @@ import { BilliardsGame } from "../games/billiards/billiards-game";
 import { TankGame } from "../games/tank/tank-game";
 import ReflexGame from "../games/reflex/reflex-game";
 import { RacingGame } from "../games/racing/racing-game";
+import { DominoGame } from "../games/domino/domino-game";
 import { setupOffline } from "../lib/offline";
 import { gameAudio, playSound } from "../lib/game-audio";
 import { useGameSound } from "../hooks/use-game-sound";
