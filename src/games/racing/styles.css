@@ -1,13 +1,29 @@
-.racing-game{display:grid;gap:12px;width:min(100%,520px);margin:0 auto;color:var(--foreground)}
-.racing-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.racing-hud>div{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:9px 5px;border:1px solid var(--border);border-radius:13px;background:var(--card);font-size:12px}
-.racing-hud svg{color:var(--primary)}.racing-hud b{font-size:14px;font-variant-numeric:tabular-nums}
-.racing-stage{position:relative;width:min(100%,420px);margin:auto;overflow:hidden;border:5px solid #26313b;border-radius:20px;background:#343b48;box-shadow:0 12px 28px #1113;line-height:0}
-.racing-stage canvas{display:block;width:100%;height:auto;max-height: min(68vh,620px);object-fit:contain;touch-action:pan-y}
-.racing-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#14202dcc;color:#fff;line-height:1.5;backdrop-filter:blur(4px)}
-.racing-overlay>span{font-size:48px}.racing-overlay h3{margin:0;font-size:25px}.racing-overlay p{margin:0;max-width:270px;color:#e5e7eb}
-.racing-overlay button,.racing-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:11px 18px;background:var(--primary);color:white;font-weight:800;cursor:pointer}
-.racing-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.racing-controls span{font-size:12px;color:var(--muted-foreground);text-align:center}
-.racing-controls button{width:64px;height:48px;border:1px solid var(--border);border-radius:14px;background:var(--secondary);color:var(--foreground);font-size:22px;font-weight:900;touch-action:manipulation;cursor:pointer}
-.racing-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted-foreground)}.racing-actions button{padding:9px 12px;font-size:12px;background:var(--secondary);color:var(--foreground)}.racing-actions button:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:480px){.racing-stage{width:min(100%,360px)}.racing-stage canvas{max-height:58vh}.racing-hud>div{gap:4px;font-size:11px}}
+.racing-game{--race-cyan:#45e7ee;--race-pink:#ff4e91;display:grid;gap:13px;width:min(100%,560px);margin:0 auto;color:var(--foreground);font-family:inherit}
+.racing-topline{display:flex;align-items:center;justify-content:space-between;padding:2px 4px;color:#8ea6ba;font-size:10px;font-weight:900;letter-spacing:2px}
+.racing-topline>div:first-child{display:flex;align-items:center;gap:8px}.racing-topline small{font-size:10px;letter-spacing:0;color:#71889d;font-weight:500}
+.racing-live-dot{width:7px;height:7px;border-radius:50%;background:#42f3c1;box-shadow:0 0 12px #42f3c1}
+.racing-level{padding:6px 10px;border:1px solid #35dce533;border-radius:20px;color:#5ce9ed;background:#22d5e90c}
+.racing-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.racing-stat{position:relative;display:flex;flex-direction:column;gap:4px;padding:11px 13px;border:1px solid #7ba8c322;border-radius:14px;background:linear-gradient(145deg,#172b40dd,#0b1726ee);box-shadow:inset 0 1px #ffffff0b,0 8px 20px #0002}
+.racing-stat span{font-size:10px;color:#8da7ba}.racing-stat b{font-size:18px;line-height:1.1;color:#f3fbff;font-variant-numeric:tabular-nums}.racing-stat svg{position:absolute;left:12px;top:13px;color:#49dfe7}.racing-stat .racing-hearts{font-size:16px;letter-spacing:2px;color:#ff5e8a}
+.racing-stage{position:relative;width:min(100%,480px);margin:auto;overflow:hidden;border:1px solid #5ce5ed55;border-radius:22px;background:#071321;box-shadow:0 20px 55px #0007,0 0 28px #19d9ec12,inset 0 0 0 1px #ffffff12;line-height:0}
+.racing-stage canvas{display:block;width:100%;height:auto;max-height:min(70vh,760px);object-fit:contain;touch-action:pan-y}
+.racing-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:28px;text-align:center;background:linear-gradient(180deg,#06111bd9,#071626eF);color:#fff;line-height:1.5;backdrop-filter:blur(9px)}
+.racing-overlay-premium .racing-kicker{font-size:9px;letter-spacing:3px;color:#5be6ec;font-weight:900}
+.racing-emblem{display:grid;place-items:center;width:86px;height:86px;border:1px solid #49e3e755;border-radius:26px;background:linear-gradient(145deg,#26d9e522,#ff4e9114);box-shadow:0 0 40px #2be5ee24;font-size:43px}
+.racing-overlay h3{margin:0;font-size:clamp(28px,7vw,38px);font-weight:950;letter-spacing:-1px;background:linear-gradient(90deg,#fff,#73edf1);background-clip:text;-webkit-background-clip:text;color:transparent}
+.racing-overlay p{margin:0;max-width:280px;color:#a8bdcd;font-size:13px;line-height:1.9}
+.racing-overlay button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid #a4ffff55;border-radius:14px;padding:13px 25px;background:linear-gradient(100deg,#13b9c9,#27d9b5);color:#041820;font-weight:950;box-shadow:0 8px 28px #1bd6d044;cursor:pointer;transition:transform .2s,filter .2s}
+.racing-overlay button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.racing-overlay small{font-size:10px;color:#7995a9}
+.racing-nitro{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:11px 13px;border:1px solid #53dce52b;border-radius:15px;background:linear-gradient(100deg,#12283a,#0b1726)}
+.racing-nitro>div:first-child{display:flex;align-items:center;gap:6px;color:#66e9ed;font-size:11px;font-weight:800;white-space:nowrap}.racing-nitro b{color:#e7faff;font-variant-numeric:tabular-nums}
+.racing-nitro-track{height:7px;overflow:hidden;border-radius:10px;background:#263b4e}.racing-nitro-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#13a9d4,#43f4c3);box-shadow:0 0 12px #3be8d7;transition:width .15s}
+.racing-nitro button{display:flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #3bdce455;border-radius:10px;background:#19c6ce18;color:#69edf0;font-size:10px;font-weight:900;white-space:nowrap;touch-action:none;cursor:pointer}.racing-nitro button:disabled{opacity:.4}
+.racing-controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.racing-controls span{font-size:11px;color:var(--muted-foreground);text-align:center}
+.racing-controls button{display:grid;place-items:center;width:58px;height:46px;border:1px solid #4cdde744;border-radius:14px;background:linear-gradient(145deg,#1b3448,#0e1c2b);color:#8df5f0;font-size:32px;line-height:1;touch-action:manipulation;cursor:pointer;box-shadow:inset 0 1px #ffffff12}
+.racing-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted-foreground)}
+.racing-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border:1px solid #4bdce533;border-radius:11px;background:#11283a;color:#b7e5eb;font-size:11px;font-weight:800;cursor:pointer}
+.racing-actions button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:480px){.racing-game{gap:10px}.racing-stage{width:min(100%,390px);border-radius:17px}.racing-stage canvas{max-height:60vh}.racing-stat{padding:9px 8px}.racing-stat b{font-size:16px}.racing-stat svg{left:8px;top:10px}.racing-nitro{gap:7px;padding:9px}.racing-nitro button{font-size:9px;padding:8px 7px}.racing-controls button{width:54px;height:45px}}

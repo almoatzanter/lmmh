@@ -1,194 +1,159 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Trophy, Gauge, Heart } from "lucide-react";
+import { Pause, Play, RotateCcw, Trophy, Gauge, Heart, Zap, Volume2, VolumeX } from "lucide-react";
 import "./styles.css";
 
-type Obstacle = { lane: number; y: number; kind: "car" | "cone"; color: string };
-const W = 420;
-const H = 620;
-const BEST_KEY = "lamma-racing-best-v1";
-const CAR_COLORS = ["#ff6b6b", "#ffc857", "#8b7cff", "#43c6ac"];
+type Obstacle = { lane: number; y: number; kind: "car" | "cone"; color: string; passed?: boolean };
+type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number };
+const W = 480, H = 760;
+const BEST_KEY = "lamma-racing-best-v2";
+const CAR_COLORS = ["#ff4d6d", "#ffc857", "#8b7cff", "#29d9c2", "#f28c45"];
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function RacingGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const frameRef = useRef(0);
-  const playerLane = useRef(1);
-  const obstacles = useRef<Obstacle[]>([]);
-  const scoreRef = useRef(0);
-  const shownScoreRef = useRef(0);
-  const speedRef = useRef(4);
-  const livesRef = useRef(3);
+  const gameRef = useRef({ lane: 1, obstacles: [] as Obstacle[], particles: [] as Particle[], score: 0, speed: 330, lives: 3, frame: 0, spawn: 0, nitro: 100, nitroOn: false, shake: 0, flash: 0, road: 0, lastHit: 0 });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
   const [lives, setLives] = useState(3);
   const [level, setLevel] = useState(1);
+  const [nitro, setNitro] = useState(100);
+  const [muted, setMuted] = useState(true);
+  const statusRef = useRef(status);
+  statusRef.current = status;
 
   useEffect(() => {
-    try {
-      const saved = Number(localStorage.getItem(BEST_KEY) || 0);
-      if (Number.isFinite(saved)) setBest(saved);
-    } catch { /* Storage may be unavailable. */ }
+    try { setBest(Number(localStorage.getItem(BEST_KEY) || 0)); } catch {}
   }, []);
 
   const start = useCallback(() => {
-    playerLane.current = 1;
-    obstacles.current = [];
-    scoreRef.current = 0;
-    shownScoreRef.current = 0;
-    speedRef.current = 4;
-    livesRef.current = 3;
-    frameRef.current = 0;
-    setScore(0);
-    setLives(3);
-    setLevel(1);
-    setStatus("playing");
+    const g = gameRef.current;
+    Object.assign(g, { lane: 1, obstacles: [], particles: [], score: 0, speed: 330, lives: 3, frame: 0, spawn: 0, nitro: 100, nitroOn: false, shake: 0, flash: 0, road: 0, lastHit: 0 });
+    setScore(0); setLives(3); setLevel(1); setNitro(100); setStatus("playing");
   }, []);
 
   const move = useCallback((direction: -1 | 1) => {
-    if (status !== "playing") return;
-    playerLane.current = Math.max(0, Math.min(2, playerLane.current + direction));
-  }, [status]);
+    if (statusRef.current !== "playing") return;
+    gameRef.current.lane = clamp(gameRef.current.lane + direction, 0, 2);
+  }, []);
+
+  const toggleNitro = useCallback((on: boolean) => {
+    gameRef.current.nitroOn = on && statusRef.current === "playing" && gameRef.current.nitro > 2;
+  }, []);
 
   useEffect(() => {
-    const down = (event: KeyboardEvent) => {
-      if (["ArrowLeft", "ArrowRight", "a", "A", "d", "D", " "].includes(event.key)) event.preventDefault();
-      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") move(-1);
-      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") move(1);
-      if (event.key === " " && status === "paused") setStatus("playing");
+    const down = (e: KeyboardEvent) => {
+      if (["ArrowLeft", "ArrowRight", " ", "Shift"].includes(e.key)) e.preventDefault();
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") move(-1);
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") move(1);
+      if (e.key === "Shift") toggleNitro(true);
+      if (e.key === " " && statusRef.current === "paused") setStatus("playing");
     };
-    window.addEventListener("keydown", down);
-    return () => window.removeEventListener("keydown", down);
-  }, [move, status]);
+    const up = (e: KeyboardEvent) => { if (e.key === "Shift") toggleNitro(false); };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  }, [move, toggleNitro]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    const canvas = canvasRef.current, ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    let raf = 0;
-    let lastTime = 0;
-    let spawnClock = 0;
-    const laneX = [105, 210, 315];
-    const rounded = (x: number, y: number, w: number, h: number, r: number, color: string) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      ctx.fill();
-    };
-    const drawCar = (x: number, y: number, color: string, player = false) => {
-      ctx.save();
-      ctx.translate(x, y);
-      rounded(-22, -37, 44, 74, 12, color);
-      rounded(-15, -25, 30, 20, 6, player ? "#c9f3ff" : "#dce8f2");
-      rounded(-15, 8, 30, 15, 5, player ? "#c9f3ff" : "#dce8f2");
-      rounded(-27, -24, 7, 17, 3, "#202733");
-      rounded(20, -24, 7, 17, 3, "#202733");
-      rounded(-27, 13, 7, 17, 3, "#202733");
-      rounded(20, 13, 7, 17, 3, "#202733");
-      rounded(-15, -34, 10, 5, 2, "#fff3a6");
-      rounded(5, -34, 10, 5, 2, "#fff3a6");
+    let raf = 0, last = 0, spawnClock = 0, scoreClock = 0;
+    const laneX = [130, 240, 350];
+    const round = (x:number,y:number,w:number,h:number,r:number) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
+    const glow = (x:number,y:number,r:number,color:string,blur:number) => { ctx.save(); ctx.shadowColor=color; ctx.shadowBlur=blur; ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.restore(); };
+    const car = (x:number,y:number,color:string,player=false) => {
+      ctx.save(); ctx.translate(x,y);
+      // contact shadow
+      ctx.fillStyle="rgba(0,0,0,.42)"; ctx.beginPath(); ctx.ellipse(3,13,29,48,0,0,Math.PI*2); ctx.fill();
+      // wheels
+      ctx.fillStyle="#090f18";
+      for (const wx of [-23,18]) for (const wy of [-28,22]) { round(wx,wy,8,19,3); ctx.fill(); }
+      // body shell
+      const grad=ctx.createLinearGradient(-24,-40,24,38); grad.addColorStop(0, player?"#b9fff3": "#ffffff"); grad.addColorStop(.18,color); grad.addColorStop(.72,color); grad.addColorStop(1,"#171d2a");
+      ctx.fillStyle=grad; round(-20,-43,40,86,13); ctx.fill();
+      // hood + roof glass
+      ctx.fillStyle="rgba(5,20,35,.86)"; round(-14,-29,28,24,8); ctx.fill();
+      ctx.fillStyle="rgba(145,224,255,.42)"; round(-12,-26,24,8,4); ctx.fill();
+      ctx.fillStyle="rgba(7,18,29,.8)"; round(-14,7,28,19,6); ctx.fill();
+      // center stripe
+      ctx.fillStyle=player?"rgba(220,255,250,.8)":"rgba(255,255,255,.22)"; round(-2,-39,4,72,2); ctx.fill();
+      // lamps
+      glow(-11,-39,3,player?"#b9fff4":"#fff1b8",12); glow(11,-39,3,player?"#b9fff4":"#fff1b8",12);
+      ctx.fillStyle="#ff315b"; round(-13,35,8,4,2); ctx.fill(); round(5,35,8,4,2); ctx.fill();
+      if(player){ ctx.globalAlpha=.28; ctx.fillStyle="#4fffe1"; round(-15,42,30,16,8); ctx.fill(); }
       ctx.restore();
     };
-    const render = (time: number) => {
-      const dt = Math.min(32, time - (lastTime || time));
-      lastTime = time;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#243b35";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#343b48";
-      ctx.fillRect(42, 0, 336, H);
-      ctx.fillStyle = "#f6f0d8";
-      ctx.fillRect(38, 0, 4, H);
-      ctx.fillRect(378, 0, 4, H);
-      // Road markings
-      const offset = status === "playing" ? (frameRef.current * speedRef.current * 0.9) % 90 : 0;
-      ctx.fillStyle = "rgba(255,255,255,.75)";
-      for (const x of [154, 266]) {
-        for (let y = -90 + offset; y < H; y += 90) ctx.fillRect(x, y, 4, 48);
-      }
-      // Grass details
-      ctx.fillStyle = "#4f8b5c";
-      for (let y = 20; y < H; y += 75) {
-        ctx.beginPath(); ctx.arc(18, y + (offset % 75), 5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(402, y + (offset % 75), 5, 0, Math.PI * 2); ctx.fill();
-      }
-      if (status === "playing") {
-        frameRef.current += 1;
-        spawnClock += dt;
-        if (spawnClock > Math.max(420, 1050 - level * 55)) {
-          spawnClock = 0;
-          const lane = Math.floor(Math.random() * 3);
-          obstacles.current.push({ lane, y: -55, kind: Math.random() > 0.25 ? "car" : "cone", color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
-        }
-        const speed = speedRef.current;
-        obstacles.current = obstacles.current.filter((item) => item.y < H + 80);
-        for (const item of obstacles.current) {
-          item.y += speed;
-          if (item.kind === "car") drawCar(laneX[item.lane], item.y, item.color);
-          else {
-            ctx.fillStyle = "#ff9f43";
-            ctx.beginPath(); ctx.moveTo(laneX[item.lane], item.y - 22); ctx.lineTo(laneX[item.lane] - 19, item.y + 19); ctx.lineTo(laneX[item.lane] + 19, item.y + 19); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = "#fff"; ctx.fillRect(laneX[item.lane] - 9, item.y + 3, 18, 5);
-          }
-          if (Math.abs(item.y - (H - 105)) < 42 && item.lane === playerLane.current) {
-            item.y = H + 100;
-            livesRef.current -= 1;
-            setLives(livesRef.current);
-            if (livesRef.current <= 0) {
-              setStatus("over");
-              const finalScore = Math.floor(scoreRef.current);
-              setScore(finalScore);
-              setBest((old) => {
-                const next = Math.max(old, finalScore);
-                try { localStorage.setItem(BEST_KEY, String(next)); } catch { /* Ignore storage errors. */ }
-                return next;
-              });
-            }
-          }
-        }
-        scoreRef.current += dt * 0.018;
-        const nextScore = Math.floor(scoreRef.current);
-        if (nextScore !== shownScoreRef.current) { shownScoreRef.current = nextScore; setScore(nextScore); }
-        const nextLevel = Math.floor(nextScore / 150) + 1;
-        if (nextLevel !== level) { setLevel(nextLevel); speedRef.current = Math.min(9, 4 + nextLevel * 0.55); }
-      }
-      drawCar(laneX[playerLane.current], H - 105, "#45d6b5", true);
-      if (status !== "ready" && status !== "over") {
-        ctx.fillStyle = "rgba(255,255,255,.9)";
-        ctx.font = "bold 15px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText("لمّة • سباق الشوارع", W / 2, 28);
-      }
-      raf = requestAnimationFrame(render);
+    const particle = (x:number,y:number,color:string,n=8) => {
+      const g=gameRef.current;
+      for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, s=35+Math.random()*170; g.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.5,max:.85,color,size:2+Math.random()*4}); }
     };
-    raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
-  }, [status, level]);
+    const render = (time:number) => {
+      const g=gameRef.current, dt=Math.min(.034,(time-(last||time))/1000); last=time;
+      const active=statusRef.current==="playing";
+      if(active){
+        g.frame++; g.road += (g.speed*(g.nitroOn?1.55:1))*dt;
+        g.speed=Math.min(620,330+g.score*1.5);
+        if(g.nitroOn && g.nitro>0){g.nitro=Math.max(0,g.nitro-35*dt);} else {g.nitro=Math.min(100,g.nitro+9*dt);}
+        spawnClock+=dt; scoreClock+=dt;
+        if(spawnClock>Math.max(.48,1.12-g.score/1800)){spawnClock=0; const lane=Math.floor(Math.random()*3); g.obstacles.push({lane,y:-110,kind:Math.random()>.2?"car":"cone",color:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)]});}
+        g.obstacles.forEach(o=>o.y+=(g.speed*(g.nitroOn?1.35:1))*dt);
+        g.obstacles=g.obstacles.filter(o=>o.y<H+100);
+        for(const o of g.obstacles){
+          if(!o.passed && o.y>H-175){o.passed=true;if(o.lane===g.lane && time-g.lastHit>850){g.lastHit=time;g.lives--;g.shake=15;g.flash=.28;particle(laneX[g.lane],H-135,"#ff466d",18);setLives(g.lives);if(g.lives<=0){setStatus("over");const final=Math.floor(g.score);setScore(final);setBest(old=>{const next=Math.max(old,final);try{localStorage.setItem(BEST_KEY,String(next));}catch{}return next;});}}}
+        }
+        if(scoreClock>.12){scoreClock=0;g.score+=1+(g.nitroOn?1:0);setScore(g.score);const lv=Math.floor(g.score/120)+1;setLevel(lv);}
+        if(g.flash>0)g.flash=Math.max(0,g.flash-dt); if(g.shake>0)g.shake=Math.max(0,g.shake-40*dt);
+      }
+      // atmospheric backdrop
+      const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#071426");sky.addColorStop(.48,"#142a3d");sky.addColorStop(1,"#07111e");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+      // distant city
+      for(let i=0;i<18;i++){const x=i*30-8, bh=65+(i*37%95);ctx.fillStyle=i%2?"#10263a":"#0c2033";ctx.fillRect(x,170-bh,23,bh+80);for(let wy=180-bh;wy<245;wy+=17){ctx.fillStyle=(i+wy)%3?"rgba(63,222,235,.2)":"rgba(255,190,90,.28)";ctx.fillRect(x+5,wy,3,5);ctx.fillRect(x+14,wy,3,5);}}
+      // roadside neon rails
+      ctx.fillStyle="#0a1724";ctx.fillRect(0,0,48,H);ctx.fillRect(W-48,0,48,H);
+      for(let y=-80+(g.road%120);y<H;y+=120){glow(24,y,3,"#28d9f2",12);glow(W-24,y+60,3,"#ff4d91",12);}
+      // road with perspective shoulders
+      ctx.save();const shakeX=(Math.random()-.5)*g.shake;ctx.translate(shakeX,0);
+      ctx.fillStyle="#202b3a";ctx.beginPath();ctx.moveTo(82,0);ctx.lineTo(398,0);ctx.lineTo(450,H);ctx.lineTo(30,H);ctx.closePath();ctx.fill();
+      const roadGrad=ctx.createLinearGradient(0,0,0,H);roadGrad.addColorStop(0,"#263445");roadGrad.addColorStop(1,"#111c2b");ctx.fillStyle=roadGrad;ctx.beginPath();ctx.moveTo(94,0);ctx.lineTo(386,0);ctx.lineTo(432,H);ctx.lineTo(48,H);ctx.closePath();ctx.fill();
+      // road edge stripes
+      ctx.strokeStyle="#22d8ed";ctx.lineWidth=3;ctx.shadowColor="#22d8ed";ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(94,0);ctx.lineTo(48,H);ctx.moveTo(386,0);ctx.lineTo(432,H);ctx.stroke();ctx.shadowBlur=0;
+      // lane markers
+      ctx.strokeStyle="rgba(223,244,255,.52)";ctx.lineWidth=3;ctx.setLineDash([42,42]);ctx.lineDashOffset=-(g.road%84);ctx.beginPath();ctx.moveTo(191,0);ctx.lineTo(166,H);ctx.moveTo(289,0);ctx.lineTo(314,H);ctx.stroke();ctx.setLineDash([]);
+      // subtle road sheen
+      const sheen=ctx.createLinearGradient(100,0,380,0);sheen.addColorStop(0,"rgba(255,255,255,0)");sheen.addColorStop(.5,"rgba(255,255,255,.035)");sheen.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=sheen;ctx.fillRect(100,0,280,H);
+      // obstacles
+      for(const o of g.obstacles){const x=laneX[o.lane];if(o.kind==="car")car(x,o.y,o.color);else{ctx.save();ctx.translate(x,o.y);ctx.shadowColor="#ff9b42";ctx.shadowBlur=18;ctx.fillStyle="#ff8b35";ctx.beginPath();ctx.moveTo(0,-29);ctx.lineTo(-21,25);ctx.lineTo(21,25);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#fff0c9";ctx.fillRect(-10,4,20,5);ctx.restore();}}
+      // player glow + vehicle
+      if(active && g.nitroOn){glow(laneX[g.lane],H-88,23,"rgba(35,226,255,.4)",26);ctx.fillStyle="rgba(42,226,255,.45)";ctx.beginPath();ctx.moveTo(laneX[g.lane]-10,H-78);ctx.lineTo(laneX[g.lane]-5,H-22-Math.random()*30);ctx.lineTo(laneX[g.lane]+5,H-22-Math.random()*30);ctx.lineTo(laneX[g.lane]+10,H-78);ctx.fill();}
+      car(laneX[g.lane],H-135,"#20d9bd",true);
+      ctx.restore();
+      // particles
+      for(const p of g.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;g.particles=g.particles.filter(p=>p.life>0);
+      // vignette and speed streaks
+      const vignette=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,490);vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.55)");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+      if(g.nitroOn && active){for(let i=0;i<14;i++){const x=(i*43+g.frame*17)%W;ctx.strokeStyle="rgba(88,235,255,.35)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,Math.random()*H);ctx.lineTo(x,Math.random()*H+65);ctx.stroke();}}
+      if(g.flash>0){ctx.fillStyle=`rgba(255,35,82,${g.flash})`;ctx.fillRect(0,0,W,H);}
+      raf=requestAnimationFrame(render);
+    };
+    raf=requestAnimationFrame(render);return()=>cancelAnimationFrame(raf);
+  }, []);
 
-  return (
-    <section className="racing-game" dir="rtl">
-      <div className="racing-hud">
-        <div><Gauge size={17} /><span>النقاط</span><b>{score.toLocaleString("ar")}</b></div>
-        <div><Heart size={17} /><span>المحاولات</span><b>{"♥".repeat(Math.max(0, lives))}</b></div>
-        <div><Trophy size={17} /><span>الأفضل</span><b>{best.toLocaleString("ar")}</b></div>
-      </div>
-      <div className="racing-stage">
-        <canvas ref={canvasRef} width={W} height={H} aria-label="طريق سباق السيارات" />
-        {status === "ready" && <div className="racing-overlay"><span>🏁</span><h3>جاهز للانطلاق؟</h3><p>تفادى السيارات والحواجز واجمع أكبر عدد من النقاط.</p><button onClick={start}><Play size={18} fill="currentColor" /> ابدأ السباق</button></div>}
-        {status === "paused" && <div className="racing-overlay"><span>⏸️</span><h3>اللعبة متوقفة</h3><button onClick={() => setStatus("playing")}><Play size={18} /> تابع اللعب</button></div>}
-        {status === "over" && <div className="racing-overlay"><span>🏆</span><h3>انتهى السباق!</h3><p>نتيجتك {score.toLocaleString("ar")} نقطة</p><button onClick={start}><RotateCcw size={18} /> العب مرة أخرى</button></div>}
-      </div>
-      <div className="racing-controls">
-        <button aria-label="تحرك لليسار" onPointerDown={() => move(-1)}>◀</button>
-        <span>استخدم ← → أو الأزرار للتحرك</span>
-        <button aria-label="تحرك لليمين" onPointerDown={() => move(1)}>▶</button>
-      </div>
-      <div className="racing-actions">
-        <span>المرحلة {level}</span>
-        <button disabled={status === "ready" || status === "over"} onClick={() => setStatus(status === "paused" ? "playing" : "paused")}>
-          {status === "paused" ? <Play size={16} /> : <Pause size={16} />} {status === "paused" ? "متابعة" : "إيقاف مؤقت"}
-        </button>
-        <button onClick={start}><RotateCcw size={16} /> إعادة</button>
-      </div>
-    </section>
-  );
+  const shownLives = "♥".repeat(Math.max(0,lives));
+  return <section className="racing-game racing-premium" dir="rtl">
+    <div className="racing-topline"><div><span className="racing-live-dot"/> NIGHT RUN <small>• المدينة لا تنام</small></div><div className="racing-level">LEVEL {level.toString().padStart(2,"0")}</div></div>
+    <div className="racing-hud">
+      <div className="racing-stat"><span>النقاط</span><b>{score.toLocaleString("ar")}</b></div>
+      <div className="racing-stat"><span>أفضل نتيجة</span><b>{best.toLocaleString("ar")}</b><Trophy size={15}/></div>
+      <div className="racing-stat"><span>الطاقة</span><b className="racing-hearts">{shownLives || "—"}</b><Heart size={15}/></div>
+    </div>
+    <div className="racing-stage racing-stage-premium">
+      <canvas ref={canvasRef} width={W} height={H} aria-label="لعبة سباق سيارات ليلية"/>
+      {status==="ready"&&<div className="racing-overlay racing-overlay-premium"><div className="racing-kicker">LMMH ARCADE • ORIGINAL GAME</div><div className="racing-emblem">🏎️</div><h3>ليلة السرعة</h3><p>انطلق في شوارع المدينة. تفادَ المنافسين، فعّل النيترو، واكتب رقمك القياسي.</p><button onClick={start}><Play size={17} fill="currentColor"/> ابدأ السباق</button><small>← → للتحكم · SHIFT للنيترو</small></div>}
+      {status==="paused"&&<div className="racing-overlay racing-overlay-premium"><div className="racing-emblem">Ⅱ</div><h3>توقف مؤقت</h3><p>سيارتك بانتظارك.</p><button onClick={()=>setStatus("playing")}><Play size={17}/> متابعة السباق</button></div>}
+      {status==="over"&&<div className="racing-overlay racing-overlay-premium"><div className="racing-emblem">🏆</div><h3>انتهى السباق</h3><p>حققت {score.toLocaleString("ar")} نقطة</p><button onClick={start}><RotateCcw size={17}/> جولة جديدة</button></div>}
+    </div>
+    <div className="racing-nitro"><div><Zap size={16}/><span>نيترو</span><b>{Math.round(nitro)}%</b></div><div className="racing-nitro-track"><i style={{width:`${nitro}%`}}/></div><button className={status==="playing"?"":"is-disabled"} onPointerDown={()=>toggleNitro(true)} onPointerUp={()=>toggleNitro(false)} onPointerLeave={()=>toggleNitro(false)} onPointerCancel={()=>toggleNitro(false)} disabled={status!=="playing"}>اضغط للتيربو <Zap size={15}/></button></div>
+    <div className="racing-controls racing-controls-premium"><button aria-label="يسار" onPointerDown={()=>move(-1)}>‹</button><span>اسحب أو استخدم الأسهم للتوجيه</span><button aria-label="يمين" onPointerDown={()=>move(1)}>›</button></div>
+    <div className="racing-actions racing-actions-premium"><span>🏁 تحدّث مع كل جولة</span><button disabled={status==="ready"||status==="over"} onClick={()=>setStatus(status==="paused"?"playing":"paused")}>{status==="paused"?<Play size={15}/>:<Pause size={15}/>} {status==="paused"?"متابعة":"إيقاف"}</button><button onClick={start}><RotateCcw size={15}/> إعادة</button></div>
+  </section>;
 }
