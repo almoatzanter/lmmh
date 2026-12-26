@@ -14,5 +14,12 @@ export function GameArt({ game }: { game: string }) {
       <img src={image.url} alt="" width={768} height={512} loading="lazy" />
     </div>
   );
+  if (game === "reflex") {
+    return (
+      <div className="game-art art-reflex" aria-hidden="true" style={{ background: "linear-gradient(135deg, #d8f5e5, #b7ebd0)", fontSize: "3.2rem" }}>
+        ⚡
+      </div>
+    );
+  }
   return null;
 }
