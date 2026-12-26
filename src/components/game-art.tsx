@@ -28,6 +28,12 @@ export function GameArt({ game }: { game: string }) {
       </div>
     );
   }
-
+  if (game === "domino") {
+    return (
+      <div className="game-art art-domino" aria-hidden="true" style={{ background: "linear-gradient(135deg, #ebe5ff, #d4c8ff)", fontSize: "3.2rem" }}>
+        🁣
+      </div>
+    );
+  }
   return null;
 }
