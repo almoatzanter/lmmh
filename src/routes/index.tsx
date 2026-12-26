@@ -29,6 +29,7 @@ import { PropertyGame } from "../games/property/property-game";
 import { LudoGame } from "../games/ludo/ludo-game";
 import { BilliardsGame } from "../games/billiards/billiards-game";
 import { TankGame } from "../games/tank/tank-game";
+import ReflexGame from "../games/reflex/reflex-game";
 import { setupOffline } from "../lib/offline";
 import { gameAudio, playSound } from "../lib/game-audio";
 import { useGameSound } from "../hooks/use-game-sound";
