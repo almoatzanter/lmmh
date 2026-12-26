@@ -30,6 +30,7 @@ import { LudoGame } from "../games/ludo/ludo-game";
 import { BilliardsGame } from "../games/billiards/billiards-game";
 import { TankGame } from "../games/tank/tank-game";
 import ReflexGame from "../games/reflex/reflex-game";
+import { RacingGame } from "../games/racing/racing-game";
 import { setupOffline } from "../lib/offline";
 import { gameAudio, playSound } from "../lib/game-audio";
 import { useGameSound } from "../hooks/use-game-sound";
@@ -118,7 +119,15 @@ const games = [
     time: "دقيقتان",
     color: "mint",
   },
-
+  {
+    id: "racing",
+    name: "سباق السيارات",
+    desc: "راوغ السيارات واهرب من الازدحام بأسرع وقت!",
+    category: "حماس",
+    tag: "سرعة ومراوغة",
+    time: "٣ دقائق",
+    color: "sand",
+  },
 ];
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
