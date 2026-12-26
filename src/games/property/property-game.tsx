@@ -62,7 +62,6 @@ const NON_PROPERTY_CELLS = [0, 2, 4, 6, 10, 12, 14, 16, 18, 22];
 const MAX_ROUNDS = 30;
 const INITIAL_CASH = 1500;
 const UPGRADE_COST = 80;
-const DICE_FACES = ["🎲", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 type Property = { owner: number; level: number };
 
@@ -322,9 +321,28 @@ export function PropertyGame({ mode }: { mode: Mode }) {
           </div>
           <h3>مدينة الأحلام</h3>
           <p>اشترِ، طوّر، وكن الأغنى!</p>
-          <div key={rollCount} className={`dice ${dice ? "dice-pop" : ""}`}>
-            {DICE_FACES[dice] ?? "🎲"}
+          <div
+            key={rollCount}
+            className="dice-cube-wrap"
+            aria-label={dice ? `نتيجة النرد ${dice}` : "النرد"}
+          >
+            <div className={`dice-cube ${rollCount ? "dice-roll" : ""}`}>
+              <span className="dice-face dice-front">⚀</span>
+              <span className="dice-face dice-back">⚅</span>
+              <span className="dice-face dice-right">⚁</span>
+              <span className="dice-face dice-left">⚄</span>
+              <span className="dice-face dice-top">⚂</span>
+              <span className="dice-face dice-bottom">⚃</span>
+            </div>
           </div>
+          <button
+            type="button"
+            className="primary-button center-roll-button"
+            onClick={() => rollTurn(turn, positions, properties)}
+            disabled={rolled || isAiTurn || over}
+          >
+            ارمِ النرد
+          </button>
           <div className="round-progress" aria-hidden="true">
             <span style={{ width: `${progress}%` }} />
           </div>
@@ -360,14 +378,6 @@ export function PropertyGame({ mode }: { mode: Mode }) {
           </button>
         ) : (
           <>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => rollTurn(turn, positions, properties)}
-              disabled={rolled || isAiTurn}
-            >
-              ارمِ النرد
-            </button>
             {rolled && isProperty && !prop && (
               <button
                 type="button"
@@ -395,10 +405,13 @@ export function PropertyGame({ mode }: { mode: Mode }) {
         )}
       </div>
 
-      <p className="rules-note">
-        مرور البداية +٢٠٠. اشترِ العقارات واجمع الإيجار؛ طوّر حتى ٣ مرات. يفوز الأغنى بعد ٣٠ دوراً
-        أو عند إفلاس المنافس.
-      </p>
+      <details className="rules-info">
+        <summary aria-label="عرض قواعد اللعبة" title="قواعد اللعبة">i</summary>
+        <div className="rules-popover" role="note">
+          <strong>قواعد مدينة الأحلام</strong>
+          <p>مرور البداية يمنحك +٢٠٠. اشترِ العقارات واجمع الإيجار، ويمكنك تطوير العقار حتى ٣ مرات. يفوز الأغنى بعد ٣٠ دوراً أو عند إفلاس المنافس.</p>
+        </div>
+      </details>
     </div>
   );
 }
