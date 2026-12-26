@@ -6,6 +6,7 @@
 @import "./games/ludo/styles.css";
 @import "./games/billiards/styles.css";
 @import "./games/tank/styles.css";
+@import "./games/racing/styles.css";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
   --color-background: var(--background);
