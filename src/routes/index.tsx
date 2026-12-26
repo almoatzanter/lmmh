@@ -109,6 +109,16 @@ const games = [
     time: "٥ دقائق",
     color: "sand",
   },
+    {
+    id: "reflex",
+    name: "ردود الفعل السريعة",
+    desc: "انتظر الإشارة واضغط في اللحظة المناسبة!",
+    category: "حماس",
+    tag: "سرعة وتركيز",
+    time: "دقيقتان",
+    color: "mint",
+  },
+
 ];
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -592,8 +602,10 @@ function Home() {
                   <PropertyGame mode={mode} />
                 ) : chosen.id === "ludo" ? (
                   <LudoGame mode={mode} />
-                ) : chosen.id === "pool" ? (
+                                ) : chosen.id === "pool" ? (
                   <BilliardsGame mode={mode} />
+                ) : chosen.id === "reflex" ? (
+                  <ReflexGame />
                 ) : (
                   <TankGame mode={mode} />
                 )}
