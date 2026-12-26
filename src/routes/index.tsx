@@ -613,8 +613,10 @@ function Home() {
                   <LudoGame mode={mode} />
                                 ) : chosen.id === "pool" ? (
                   <BilliardsGame mode={mode} />
-                ) : chosen.id === "reflex" ? (
+                               ) : chosen.id === "reflex" ? (
                   <ReflexGame />
+                ) : chosen.id === "racing" ? (
+                  <RacingGame />
                 ) : (
                   <TankGame mode={mode} />
                 )}
