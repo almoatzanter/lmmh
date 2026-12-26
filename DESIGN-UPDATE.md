@@ -25,4 +25,5 @@ Run `npm install`, then `npm run lint`, `npm run test`, and `npm run build`.
 - No account, server, analytics endpoint, or network dependency was added.
 - If browser storage is unavailable, games remain playable and the progress panel simply cannot retain changes.
 
-- Ludo and billiards now expose three local computer difficulty levels.
+- Progress counts started rounds (including the shared new-round button), not wins or unfinished match results.
+- Game card illustrations are recovered originals, compressed to WebP and cached with the hero before showing offline readiness.

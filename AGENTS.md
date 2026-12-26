@@ -34,3 +34,5 @@ use the editor.
 - Register generated offline workers only through the guarded offline wrapper; previews never register a service worker.
 - Keep game audio in the shared lazy browser-only synthesizer so every game obeys the same mute control and requires no network assets.
 - Keep each game’s session, pure rules, and styles in `src/games/<game>/`; import rules locally and include game styles from the root stylesheet to preserve SSR and offline loading. Shared UI styles, audio, and types stay shared; `src/lib/game-rules.ts` is a compatibility re-export only.
+
+- Keep optional offline device progress in client-safe helpers; read and write browser storage after hydration only, and never let storage failures block gameplay. This preserves offline use without accounts.

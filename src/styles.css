@@ -1943,7 +1943,7 @@ footer b { color: #7654e8; }
 .progress-panel {
   margin: 0 0 48px;
   padding: clamp(18px, 3vw, 28px);
-  border: 1px solid color-mix(in oklch, var(--violet) 17%, var(--border));
+  border: 1px solid color-mix(in oklch, var(--primary) 17%, var(--border));
   border-radius: 24px;
   background:
     radial-gradient(circle at 92% 8%, color-mix(in oklch, var(--lilac) 68%, transparent), transparent 34%),
@@ -1991,7 +1991,7 @@ footer b { color: #7654e8; }
 }
 .achievement.unlocked {
   border-color: color-mix(in oklch, var(--mint) 70%, var(--border));
-  background: color-mix(in oklch, var(--mint-light) 70%, #fff);
+  background: color-mix(in oklch, var(--mint) 40%, #fff);
 }
 .achievement-icon {
   display: grid;
@@ -2014,6 +2014,13 @@ footer b { color: #7654e8; }
   font-weight: 700;
 }
 .achievement.unlocked .achievement-state { color: #23845f; }
+.achievement progress { width: 100%; height: 5px; margin-top: 3px; accent-color: var(--primary); }
+.achievement > div { flex: 1; }
+.progress-footnote { margin-top: 16px; color: var(--muted-foreground); font-size: 11px; line-height: 1.8; }
+@media (prefers-reduced-motion: reduce) {
+  .illustrated-game img { transition: none; }
+  .game-card:hover .illustrated-game img { transform: none; }
+}
 @media (max-width: 760px) {
   .achievement-grid { grid-template-columns: 1fr; }
   .achievement { padding: 11px 13px; }

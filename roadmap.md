@@ -10,8 +10,8 @@ Release check: confirm offline reopening on the published address after publishi
 
 ## Current improvements
 
-- [ ] Unified offline game sound effects and mute controls
-- [ ] Audio tests and desktop/mobile interaction verification
+- [x] Unified offline game sound effects and mute controls
+- [x] Audio tests and desktop/mobile interaction verification
 
 - [x] Five/six-letter solo word game and friend secrets, native keyboard support
 - [x] Billiards collision guide, drag aiming and cue power feedback
@@ -24,9 +24,9 @@ Release check: confirm offline reopening on the published address after publishi
 
 ## Lamma visual identity
 
-- [ ] Create a distinctive Lamma mark and matching app icons
-- [ ] Generate five coordinated game illustrations and update cards
-- [ ] Verify desktop/mobile appearance and offline asset inclusion
+- [x] Create a distinctive Lamma mark and matching app icons
+- [x] Recover five coordinated game illustrations and update cards without new generation
+- [x] Verify desktop/mobile appearance and include all illustrations in offline readiness caching
 
 
 ## Local progress update
@@ -35,7 +35,5 @@ Release check: confirm offline reopening on the published address after publishi
 - [x] Track started sessions and unique games played locally
 - [x] Add three lightweight achievements to the home screen
 - [x] Keep progress optional: blocked/unavailable browser storage never blocks gameplay
-- [ ] Verify on target browsers and confirm production PWA cache behavior after publishing
-
-- [x] Add selectable easy / normal / hard computer opponents to Ludo and billiards
-- [x] Keep difficulty selection local to each game session; no online opponent service
+- [x] Verify progress, favorites, achievements and blocked storage on desktop/mobile Chromium
+- [ ] Confirm offline reopening and image cache on the published address after publishing (workers intentionally disabled in preview)

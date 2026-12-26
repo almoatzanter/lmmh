@@ -18,9 +18,10 @@ import {
   Sparkles,
   House,
   Info,
+  Trophy,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../components/ui/dialog";
-import { GameArt } from "../components/game-art";
+import { GameArt, gameArtUrls } from "../components/game-art";
 import type { WordLength } from "../games/word/rules";
 import type { Mode } from "../games/types";
 import { WordGame } from "../games/word/word-game";
@@ -31,6 +32,8 @@ import { TankGame } from "../games/tank/tank-game";
 import { setupOffline } from "../lib/offline";
 import { gameAudio, playSound } from "../lib/game-audio";
 import { useGameSound } from "../hooks/use-game-sound";
+import { useGameProgress } from "../hooks/use-game-progress";
+import { progressSummary, isGameId } from "../lib/game-progress";
 import hero from "../assets/lamma-hero.asset.json";
 export const Route = createFileRoute("/")({
   validateSearch: (
@@ -139,13 +142,16 @@ function Home() {
     [wordLength, setWordLength] = useState<WordLength>(6),
     [playing, setPlaying] = useState(false),
     [session, setSession] = useState(0),
-    [favorites, setFavorites] = useState<string[]>([]),
     [info, setInfo] = useState(false),
     [install, setInstall] = useState(false),
     [prompt, setPrompt] = useState<InstallEvent | null>(null),
     [offline, setOffline] = useState(false),
     [connected, setConnected] = useState(true);
   const { sound, toggleSound } = useGameSound();
+  const { progress, ready, saved, startRound, favorite } = useGameProgress();
+  const favorites = progress.favorites;
+  const summary = progressSummary(progress);
+  const arabic = (n: number) => n.toLocaleString("ar-u-nu-arab");
   useEffect(() => {
     setHydrated(true);
     const update = () => setConnected(navigator.onLine);
@@ -157,7 +163,7 @@ function Home() {
       setPrompt(e as InstallEvent);
     };
     window.addEventListener("beforeinstallprompt", capture);
-    void setupOffline(() => setOffline(true), hero.url);
+    void setupOffline(() => setOffline(true), hero.url, gameArtUrls);
     return () => {
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
@@ -169,13 +175,15 @@ function Home() {
       (g) =>
         (category === "الكل" || g.category === category) &&
         g.name.includes(query) &&
-        (view !== "favorites" || favorites.includes(g.id)),
+        (view !== "favorites" || (isGameId(g.id) && favorites.includes(g.id))),
     );
   const open = (id: string) => {
     setSelected(id);
     setPlaying(false);
   };
   function start() {
+    if (!selected || !ready || playing) return;
+    startRound(selected);
     setPlaying(true);
     setSession((s) => s + 1);
     playSound("start");
@@ -301,6 +309,8 @@ function Home() {
             <div className="hero-visual">
               <img
                 src={hero.url}
+                width={1536}
+                height={1024}
                 alt="يد ألعاب وكرات بلياردو ونرد وقطع ألعاب ملونة"
                 fetchPriority="high"
               />
@@ -337,6 +347,31 @@ function Home() {
                 <small>على الكمبيوتر والجوال بكل سهولة</small>
               </p>
             </div>
+          </section>
+          <section className="progress-panel" aria-labelledby="progress-title">
+            <div className="progress-heading">
+              <div>
+                <span className="progress-kicker"><Trophy size={15} /> كل جولة تضيف للّمة</span>
+                <h2 id="progress-title">إنجازاتك وتقدّمك</h2>
+                <p>{saved ? "تقدّمك ومفضّلتك محفوظان على هذا الجهاز، بدون حساب." : "الحفظ غير متاح في متصفحك؛ التقدم يبقى خلال هذه الزيارة فقط."}</p>
+              </div>
+              <div className="progress-total" aria-live="polite">
+                <strong data-testid="round-total">{arabic(summary.total)}</strong><span>جولة بدأت</span>
+              </div>
+            </div>
+            <div className="achievement-grid">
+              {summary.achievements.map((achievement) => {
+                const unlocked = achievement.current >= achievement.goal;
+                return <div key={achievement.id} className={`achievement${unlocked ? " unlocked" : ""}`} data-testid={`achievement-${achievement.id}`}>
+                  <span className="achievement-icon" aria-hidden="true">{achievement.icon}</span>
+                  <div><b>{achievement.title}</b><small>{achievement.description}</small>
+                    <progress max={achievement.goal} value={achievement.current} aria-label={`تقدم ${achievement.title}`} />
+                  </div>
+                  <span className="achievement-state">{unlocked ? "تحقّق ✓" : `${arabic(achievement.current)} / ${arabic(achievement.goal)}`}</span>
+                </div>;
+              })}
+            </div>
+            <p className="progress-footnote">جرّبت {arabic(summary.explored)} من ٥ ألعاب · العدّ للجولات التي تبدأها، وليس للفوز أو النتائج.</p>
           </section>
           <section id="games" className="games-section">
             <div className="section-heading">
@@ -382,15 +417,12 @@ function Home() {
                   <div className="card-visual">
                     <span className="game-tag">{g.tag}</span>
                     <button
-                      className={`favorite ${favorites.includes(g.id) ? "is-favorite" : ""}`}
-                      aria-label={`${favorites.includes(g.id) ? "إزالة" : "إضافة"} ${g.name} ${favorites.includes(g.id) ? "من" : "إلى"} المفضلة`}
-                      onClick={() =>
-                        setFavorites((f) =>
-                          f.includes(g.id) ? f.filter((id) => id !== g.id) : [...f, g.id],
-                        )
-                      }
+                      className={`favorite ${isGameId(g.id) && favorites.includes(g.id) ? "is-favorite" : ""}`}
+                      aria-label={`${isGameId(g.id) && favorites.includes(g.id) ? "إزالة" : "إضافة"} ${g.name} ${isGameId(g.id) && favorites.includes(g.id) ? "من" : "إلى"} المفضلة`}
+                      disabled={!ready}
+                      onClick={() => favorite(g.id)}
                     >
-                      <Heart size={17} fill={favorites.includes(g.id) ? "currentColor" : "none"} />
+                      <Heart size={17} fill={isGameId(g.id) && favorites.includes(g.id) ? "currentColor" : "none"} />
                     </button>
                     <GameArt game={g.id} />
                   </div>
@@ -522,7 +554,7 @@ function Home() {
                   </small>
                 </button>
               </div>
-              <button className="primary-button start-button" disabled={!hydrated} onClick={start}>
+              <button className="primary-button start-button" disabled={!hydrated || !ready} onClick={start}>
                 ابدأ اللعب <ArrowLeft size={18} />
               </button>
               <span className="setup-note">
@@ -547,7 +579,7 @@ function Home() {
                   {sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
                   {sound ? "كتم الصوت" : "تشغيل الصوت"}
                 </button>
-                <button onClick={() => { gameAudio.stop(); playSound("start"); setSession((s) => s + 1); }}>↻ جولة جديدة</button>
+                <button onClick={() => { startRound(chosen.id); gameAudio.stop(); playSound("start"); setSession((s) => s + 1); }}>↻ جولة جديدة</button>
                 <button onClick={() => setPlaying(false)}>
                   {chosen.id === "word" ? "تغيير الإعدادات" : "تغيير المنافس"}
                 </button>
@@ -618,7 +650,8 @@ function Home() {
           </p>
           <p>
             في تخمين الكلمة، يختار أحدكما كلمة سرية للآخر. بقية الألعاب تتناوب فيها الأدوار. الجولات
-            والمفضلة تبقى خلال فتح الصفحة؛ عند إغلاقها تبدأ من جديد.
+            والمفضلة والإنجازات محفوظة على هذا الجهاز إذا سمح المتصفح بالحفظ؛ أما اللعب الجاري فيبدأ
+            من جديد عند إغلاق الصفحة. مسح بيانات الموقع يمسح التقدم المحفوظ.
           </p>
           <p>
             مدينة الأحلام لعبة عقارات أصلية مستوحاة من ألعاب البيع والشراء، وليست نسخة رسمية من

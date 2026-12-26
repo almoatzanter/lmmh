@@ -1,4 +1,4 @@
-export async function setupOffline(onReady: () => void, imageUrl: string) {
+export async function setupOffline(onReady: () => void, imageUrl: string, extraImages: readonly string[] = []) {
   if (!("serviceWorker" in navigator)) return;
   const host = location.hostname.toLowerCase();
   const preview =
@@ -32,7 +32,9 @@ export async function setupOffline(onReady: () => void, imageUrl: string) {
     const cache = await caches.open(`workbox-runtime-${registration.scope}`);
     if (!(await cache.match(location.pathname))) await cache.add(location.pathname);
     const media = await caches.open("lamma-assets");
-    if (!(await media.match(imageUrl))) await media.add(imageUrl);
+    await Promise.all([imageUrl, ...extraImages].map(async (url) => {
+      if (!(await media.match(url))) await media.add(url);
+    }));
     onReady();
   } catch {
     /* Online play remains available if the browser disallows caching. */
