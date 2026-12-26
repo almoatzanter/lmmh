@@ -129,6 +129,15 @@ const games = [
     time: "٣ دقائق",
     color: "sand",
   },
+    {
+    id: "domino",
+    name: "الدومينو",
+    desc: "طابق الأرقام وأنهِ أحجارك قبل منافسك!",
+    category: "ذكاء",
+    tag: "كلاسيكية وجماعية",
+    time: "٥ دقائق",
+    color: "lavender",
+  },
 ];
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -616,8 +625,10 @@ function Home() {
                   <BilliardsGame mode={mode} />
                                ) : chosen.id === "reflex" ? (
                   <ReflexGame />
-                ) : chosen.id === "racing" ? (
+                                ) : chosen.id === "racing" ? (
                   <RacingGame />
+                ) : chosen.id === "domino" ? (
+                  <DominoGame mode={mode} />
                 ) : (
                   <TankGame mode={mode} />
                 )}
