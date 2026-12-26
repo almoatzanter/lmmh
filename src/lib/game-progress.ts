@@ -1,5 +1,5 @@
 // Optional, device-only progress. No accounts, scores or secret words are stored.
-export const GAME_IDS = ["word", "property", "pool", "ludo", "tanks", "reflex"] as const;
+export const GAME_IDS = ["word", "property", "pool", "ludo", "tanks", "reflex", "racing"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameProgress = { starts: Partial<Record<GameId, number>>; favorites: GameId[] };
 export const PROGRESS_KEY = "lamma-progress-v1";
