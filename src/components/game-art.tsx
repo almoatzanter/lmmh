@@ -21,5 +21,13 @@ export function GameArt({ game }: { game: string }) {
       </div>
     );
   }
+    if (game === "racing") {
+    return (
+      <div className="game-art art-racing" aria-hidden="true" style={{ background: "linear-gradient(135deg, #fde8cc, #f9d09c)", fontSize: "3.2rem" }}>
+        🏎️
+      </div>
+    );
+  }
+
   return null;
 }
