@@ -43,7 +43,7 @@ export function progressSummary(progress: GameProgress) {
   const explored = GAME_IDS.filter((id) => (progress.starts[id] ?? 0) > 0).length;
   return { total, explored, achievements: [
     { id: "first", title: "أول لمّة", description: "ابدأ أول جولة", icon: "✦", current: Math.min(total, 1), goal: 1 },
-    { id: "explorer", title: "مستكشف الألعاب", description: "جرّب الألعاب الخمس", icon: "◎", current: explored, goal: 5 },
+{ id: "explorer", title: "مستكشف الألعاب", description: "جرّب كل الألعاب", icon: "◎", current: explored, goal: GAME_IDS.length },
     { id: "regular", title: "عاشق اللمّة", description: "ابدأ ١٠ جولات", icon: "★", current: Math.min(total, 10), goal: 10 },
   ] };
 }
