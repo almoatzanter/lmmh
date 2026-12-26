@@ -1,0 +1,13 @@
+.racing-game{display:grid;gap:12px;width:min(100%,520px);margin:0 auto;color:var(--foreground)}
+.racing-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.racing-hud>div{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:9px 5px;border:1px solid var(--border);border-radius:13px;background:var(--card);font-size:12px}
+.racing-hud svg{color:var(--primary)}.racing-hud b{font-size:14px;font-variant-numeric:tabular-nums}
+.racing-stage{position:relative;width:min(100%,420px);margin:auto;overflow:hidden;border:5px solid #26313b;border-radius:20px;background:#343b48;box-shadow:0 12px 28px #1113;line-height:0}
+.racing-stage canvas{display:block;width:100%;height:auto;max-height: min(68vh,620px);object-fit:contain;touch-action:pan-y}
+.racing-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#14202dcc;color:#fff;line-height:1.5;backdrop-filter:blur(4px)}
+.racing-overlay>span{font-size:48px}.racing-overlay h3{margin:0;font-size:25px}.racing-overlay p{margin:0;max-width:270px;color:#e5e7eb}
+.racing-overlay button,.racing-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:11px 18px;background:var(--primary);color:white;font-weight:800;cursor:pointer}
+.racing-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.racing-controls span{font-size:12px;color:var(--muted-foreground);text-align:center}
+.racing-controls button{width:64px;height:48px;border:1px solid var(--border);border-radius:14px;background:var(--secondary);color:var(--foreground);font-size:22px;font-weight:900;touch-action:manipulation;cursor:pointer}
+.racing-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted-foreground)}.racing-actions button{padding:9px 12px;font-size:12px;background:var(--secondary);color:var(--foreground)}.racing-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:480px){.racing-stage{width:min(100%,360px)}.racing-stage canvas{max-height:58vh}.racing-hud>div{gap:4px;font-size:11px}}
