@@ -318,3 +318,50 @@
   .word-experience .arabic-key-row { gap: 3px; }
   .word-experience .arabic-keys button { min-width: 0; min-height: 44px; padding-inline: 2px; }
 }
+
+
+/* Mobile virtual-keyboard support: keep the word game scrollable above the IME. */
+.game-screen:has(.word-experience){
+ height:var(--word-visual-height,100dvh)!important;
+ max-height:var(--word-visual-height,100dvh)!important;
+ top:var(--word-visual-top,0px)!important;
+ bottom:auto!important;
+ overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch;
+ overscroll-behavior-y:contain;
+}
+.game-screen:has(.word-experience) .game-screen-body{
+ flex:0 0 auto!important;
+ min-height:0!important;
+ align-items:stretch!important;
+ padding-bottom:max(24px,env(safe-area-inset-bottom))!important;
+}
+.game-screen:has(.word-experience) .game-stage{
+ flex:0 0 auto!important;
+ min-height:min-content!important;
+ width:100%!important;
+}
+.word-experience{
+ min-width:0;
+ scroll-margin-block:14px;
+}
+.word-game input:focus{
+ scroll-margin-block:24px;
+}
+@media(max-width:760px){
+ .game-screen:has(.word-experience) .game-screen-bar{
+  position:sticky;
+  top:0;
+ }
+ .game-screen:has(.word-experience) .game-screen-body{
+  padding:8px 8px max(20px,env(safe-area-inset-bottom))!important;
+ }
+ .word-experience{padding:10px!important;margin-block:0 12px!important}
+ .word-intro{margin-bottom:10px!important}
+ .word-grid{margin:10px auto!important;gap:5px!important}
+ .word-row{gap:5px!important}
+ .word-legend{margin-block:8px!important}
+ .word-form{margin-top:10px!important}
+ .arabic-keys{margin:8px auto!important;gap:5px!important}
+ .arabic-keys button{min-height:42px!important}
+}
