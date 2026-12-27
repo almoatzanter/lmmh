@@ -2033,3 +2033,119 @@ footer b { color: #7654e8; }
   .progress-total strong { font-size: 22px; }
   .progress-heading p { max-width: 230px; }
 }
+.game-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.game-screen-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+
+.game-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.game-screen-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.game-screen-title h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.game-screen-title small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.game-screen-actions {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.game-screen-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-screen-body {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px 32px;
+}
+
+.game-setup-full {
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding: 28px 24px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+}
+
+.game-stage {
+  width: 100%;
+  max-width: 1180px;
+}
+
+@media (max-width: 760px) {
+  .game-screen-bar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .game-screen-actions {
+    width: 100%;
+    margin-right: 0;
+    justify-content: flex-start;
+  }
+  .game-screen-body {
+    padding: 12px 10px 24px;
+  }
+  .game-setup-full {
+    padding: 20px 14px;
+  }
+}
