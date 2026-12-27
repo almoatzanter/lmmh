@@ -282,3 +282,37 @@
  .cube-top{transform:rotateX(90deg) translateZ(31px)!important}.cube-bottom{transform:rotateX(-90deg) translateZ(31px)!important}
 }
 @media(prefers-reduced-motion:reduce){.ludo-dice-stage.rolling .ludo-cube{animation:none!important}}
+
+
+/* Remove the page-level scroll while the Ludo screen is mounted. */
+html:has(.game-screen .ludo-pro),body:has(.game-screen .ludo-pro){
+ width:100%!important;height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;
+}
+body:has(.game-screen .ludo-pro){position:fixed!important;inset:0!important}
+.game-screen:has(.ludo-pro){inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+.game-screen:has(.ludo-pro) .game-screen-bar{
+ background:#111a2a!important;color:#f5efe4!important;border-bottom:1px solid #ffffff20!important;
+ box-shadow:0 5px 18px #05091455!important;
+}
+.game-screen:has(.ludo-pro) .game-screen-bar button,
+.game-screen:has(.ludo-pro) .game-screen-bar a{
+ background:#ffffff0c!important;color:#f5efe4!important;border-color:#ffffff24!important;
+}
+.game-screen:has(.ludo-pro) .game-screen-bar h1,
+.game-screen:has(.ludo-pro) .game-screen-bar p,
+.game-screen:has(.ludo-pro) .game-screen-bar span{color:#f5efe4!important}
+.ludo-pro-layout{grid-template-columns:minmax(230px,270px) minmax(0,1fr)!important;gap:clamp(18px,3vw,44px)!important}
+.ludo-board-shell{width:min( min(100%, calc(100dvh - 125px)), 86dvh)!important;max-width:86dvh!important}
+.ludo-console{max-width:270px!important}
+@media(max-width:899px) and (min-width:681px){
+ .ludo-pro-layout{grid-template-columns:minmax(210px,240px) minmax(0,1fr)!important;gap:14px!important}
+ .ludo-board-shell{width:min(100%,calc(100dvh - 125px))!important;max-width:calc(100dvh - 125px)!important}
+}
+@media(max-width:680px){
+ html:has(.game-screen .ludo-pro),body:has(.game-screen .ludo-pro){overflow:hidden!important}
+ body:has(.game-screen .ludo-pro){position:fixed!important}
+ .game-screen:has(.ludo-pro){inset:0!important;height:100dvh!important;max-height:100dvh!important}
+ .game-screen:has(.ludo-pro) .game-screen-bar{background:#111a2a!important}
+ .ludo-pro-layout{display:flex!important;flex-direction:column!important}
+ .ludo-board-shell{width:min(100%,calc(100dvh - 210px))!important;max-width:calc(100dvh - 210px)!important}
+}
