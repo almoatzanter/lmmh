@@ -177,3 +177,30 @@
  .ludo-roll-button{min-height:32px!important}
 }
 @media(prefers-reduced-motion:reduce){.ludo-dice-stage.rolling .ludo-cube{animation:none!important}}
+
+
+/* Mirror the four inset pawn sockets by quadrant; keep HOME grid coordinates canonical. */
+.zone-amber:before{
+ background:
+ radial-gradient(circle at 9.68% 36.56%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 63.44% 36.56%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 9.68% 90.32%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 63.44% 90.32%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ linear-gradient(145deg,#fff8e9,#d9c9ae)!important;
+}
+.zone-blue:before{
+ background:
+ radial-gradient(circle at 36.56% 9.68%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 90.32% 9.68%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 36.56% 63.44%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 90.32% 63.44%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ linear-gradient(145deg,#fff8e9,#d9c9ae)!important;
+}
+.zone-emerald:before{
+ background:
+ radial-gradient(circle at 9.68% 9.68%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 63.44% 9.68%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 9.68% 63.44%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 63.44% 63.44%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ linear-gradient(145deg,#fff8e9,#d9c9ae)!important;
+}
