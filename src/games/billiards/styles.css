@@ -72,3 +72,25 @@
 .pool-controls .primary-button { box-shadow:0 5px 12px #6f4ab633; transition:transform .16s ease,filter .16s ease; }
 .pool-controls .primary-button:not(:disabled):hover { transform:translateY(-2px); filter:brightness(1.06); }
 @media(max-width:520px) { .pool-canvas { border-radius:14px; } .pool-score-row { gap:7px; } }
+
+
+/* Billiards table polish */
+.pool-game { width:100%; max-width:820px; margin:0 auto; gap:14px; }
+.pool-heading h3 { font-size:clamp(21px,3vw,28px); letter-spacing:-.5px; }
+.pool-kicker { font-size:10px; font-weight:900; letter-spacing:.1em; }
+.pool-canvas { border:2px solid #8d6446; border-radius:22px; box-shadow:0 22px 42px #24160e30,0 7px 14px #24160e1b,inset 0 0 0 2px #ffffff20; }
+.pool-player { border-radius:17px; padding:13px 14px; background:linear-gradient(145deg,#fff,#faf4eb); box-shadow:0 5px 14px #3b281710; }
+.pool-player.is-turn { border-color:#32a77b; box-shadow:0 0 0 2px #32a77b20,0 8px 18px #32a77b12; }
+.pool-status { min-height:46px; display:flex; align-items:center; justify-content:center; border-radius:15px; padding:12px 16px; font-size:13px; line-height:1.8; box-shadow:0 4px 12px #39271908; }
+.pool-controls { padding:13px 14px; border:1px solid var(--border); border-radius:17px; background:linear-gradient(145deg,#fff,#f8f3eb); box-shadow:0 7px 18px #3927190a; }
+.pool-controls .slider-label { font-size:12px; font-weight:800; }
+.pool-controls input[type="range"] { accent-color:#7b55c7; cursor:pointer; }
+.pool-controls .primary-button { min-height:42px; border-radius:12px; padding-inline:20px; }
+.pool-rules { max-width:760px; margin-inline:auto; padding:10px 14px; border-radius:13px; background:#ffffff9c; line-height:1.9; }
+@media(max-width:520px) {
+  .pool-game { gap:10px; }
+  .pool-canvas { border-radius:15px; }
+  .pool-controls { padding:10px; }
+  .pool-status { font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) { .pool-player,.pool-new-game,.pool-controls .primary-button { transition:none; } }
