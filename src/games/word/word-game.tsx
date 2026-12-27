@@ -137,10 +137,6 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
     ready.current = true;
   }, [mode, length, difficulty, daily]);
 
-  useEffect(() => {
-    if (answer) inputRef.current?.focus();
-  }, [answer]);
-
   // تخزين نتائج التقييم وعلامات لوحة المفاتيح لتقليل الحسابات
   const gradedRows = useMemo(
     () => rows.map((word) => gradeWord(word, answer)),
@@ -216,7 +212,10 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
 
     function handleKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "BUTTON")) {
+      if (target && (
+        (target.tagName === "INPUT" && !(target as HTMLInputElement).readOnly) ||
+        target.tagName === "TEXTAREA"
+      )) {
         return;
       }
 
@@ -407,7 +406,8 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
             aria-label="تخمين الكلمة"
             ref={inputRef}
             type="text"
-            inputMode="text"
+            inputMode="none"
+            readOnly
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -415,10 +415,6 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
             placeholder={`اكتب كلمة من ${label} أحرف`}
             value={input}
             maxLength={12}
-            onChange={(e) => {
-              setInput(normalizeWord(e.target.value).slice(0, length));
-              playSound("key");
-            }}
           />
           <button className="primary-button" type="submit">
             تحقق ↵
@@ -441,7 +437,6 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
                   aria-label="إرسال التخمين"
                   onClick={() => {
                     submit();
-                    inputRef.current?.focus();
                   }}
                 >
                   ↵
@@ -461,7 +456,6 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
                     onClick={() => {
                       playSound("key");
                       setInput((v) => (v.length < length ? v + c : v));
-                      inputRef.current?.focus();
                     }}
                   >
                     {c}
@@ -477,7 +471,6 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
                   onClick={() => {
                     playSound("key");
                     setInput((v) => v.slice(0, -1));
-                    inputRef.current?.focus();
                   }}
                 >
                   ⌫
