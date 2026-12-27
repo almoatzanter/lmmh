@@ -4,12 +4,27 @@ import { useResultSound } from "../../hooks/use-game-sound";
 import {
   gradeWord,
   normalizeWord,
-  wordsForLength,
   isWordValid,
   keyboardMarks,
   type WordLength,
 } from "./rules";
 import type { Mode } from "../types";
+import { DIFFICULTY_LABELS, dailyWord, wordsForDifficulty, nextHint, roundScore, recordWordResult, shareWordResult, readWordStore, writeWordStore, emptyStore, type WordStore, type Difficulty } from "./challenge";
+
+export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength }) {
+  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [daily, setDaily] = useState(false);
+  const [session, setSession] = useState(0);
+  return <div className="word-experience">
+    <div className="word-intro"><span className="word-eyebrow">تحدّ عقلك · كلمة وراء كلمة</span><h2>كل حرف يقرّبك</h2><p>ست محاولات لاكتشاف الكلمة. اختر تحدّيك وابدأ.</p></div>
+    {mode === "computer" && <div className="word-options">
+      <div role="group" aria-label="نوع التحدي">{[false, true].map(value => <button key={String(value)} aria-pressed={daily === value} onClick={() => { setDaily(value); setSession(s => s + 1); }}>{value ? "تحدي اليوم" : "لعب حر"}</button>)}</div>
+      {!daily && <div role="group" aria-label="مستوى الصعوبة">{(["easy", "medium", "hard"] as const).map(value => <button key={value} aria-pressed={difficulty === value} onClick={() => { setDifficulty(value); setSession(s => s + 1); }}>{DIFFICULTY_LABELS[value]}</button>)}</div>}
+      {daily && <p>كلمة مشتركة حسب التاريخ العالمي وعدد الأحرف · محاولة يومية واحدة، ويمكن متابعة الجولة بعد العودة.</p>}
+    </div>}
+    <WordSession key={`${mode}-${length}-${session}`} mode={mode} length={length} difficulty={daily ? "medium" : difficulty} daily={daily && mode === "computer"} onFreePlay={() => { setDaily(false); setSession(s => s + 1); }} />
+  </div>;
+}
 
 const MAX_ATTEMPTS = 6;
 
@@ -25,7 +40,7 @@ const MARK_LABELS: Record<string, string> = {
   absent: "حرف غير موجود",
 };
 
-export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength }) {
+function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mode; length: WordLength; difficulty: Difficulty; daily: boolean; onFreePlay: () => void }) {
   const [answer, setAnswer] = useState("");
   const [secret, setSecret] = useState("");
   const [showSecret, setShowSecret] = useState(false);
@@ -35,6 +50,17 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
   const [shakeRow, setShakeRow] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const [hintUsed, setHintUsed] = useState(false);
+  const [hintText, setHintText] = useState("");
+  const [score, setScore] = useState(0);
+  const [statsVisible, setStatsVisible] = useState(false);
+  const [store, setStore] = useState<WordStore>(emptyStore);
+  const [storageWarning, setStorageWarning] = useState(false);
+  const [dailyKey, setDailyKey] = useState("");
+  const startedAt = useRef(0);
+  const recorded = useRef(false);
+  const ready = useRef(false);
+  const storeRef = useRef<WordStore>(emptyStore());
   const label = length === 5 ? "٥" : "٦";
 
   // إعادة ضبط الحالة بالكامل عند تغيير النمط أو عدد الأحرف
@@ -46,13 +72,26 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
     setShowSecret(false);
     setShakeRow(null);
 
+    const saved = readWordStore();
+    setStore(saved);
+    storeRef.current = saved;
+    startedAt.current = Date.now();
+    const date = new Date().toISOString().slice(0, 10);
+    const key = `${date}-${length}`;
+    setDailyKey(key);
     if (mode === "computer") {
-      const words = wordsForLength(length);
-      setAnswer(words[Math.floor(Math.random() * words.length)] ?? "");
+      const words = wordsForDifficulty(length, difficulty);
+      setAnswer(daily ? dailyWord(date, length) : words[Math.floor(Math.random() * words.length)] ?? "");
+      const round = daily ? saved.daily[key] : undefined;
+      if (round) {
+        setRows(round.rows); setHintUsed(round.hint); setHintText(typeof round.hintText === "string" ? round.hintText : ""); setScore(round.score);
+        startedAt.current = round.startedAt; recorded.current = round.completed;
+      }
     } else {
       setAnswer("");
     }
-  }, [mode, length]);
+    ready.current = true;
+  }, [mode, length, difficulty, daily]);
 
   useEffect(() => {
     if (answer) inputRef.current?.focus();
@@ -74,6 +113,25 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
   const over = won || rows.length >= MAX_ATTEMPTS;
 
   useResultSound(over, !won);
+
+  useEffect(() => {
+    if (!ready.current || !answer) return;
+    let updated = storeRef.current;
+    let earned = score;
+    if (over && !recorded.current) {
+      earned = roundScore(won, rows.length, difficulty, Number(hintUsed), (Date.now() - startedAt.current) / 1000);
+      updated = { ...updated, stats: recordWordResult(updated.stats, won, rows.length, earned) };
+      recorded.current = true;
+      setScore(earned);
+    }
+    if (daily) updated = { ...updated, daily: { ...updated.daily, [dailyKey]: { rows, hint: hintUsed, hintText, startedAt: startedAt.current, completed: over, score: earned } } };
+    if (daily || over) {
+      setStorageWarning(!writeWordStore(updated));
+      storeRef.current = updated;
+      setStore(updated);
+    }
+  }, [answer, rows, hintUsed, over, won, difficulty, daily, dailyKey, score, hintText]);
+
 
   const triggerShake = useCallback((rowIndex: number) => {
     setShakeRow(rowIndex);
@@ -114,7 +172,7 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
 
     function handleKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "BUTTON")) {
         return;
       }
 
@@ -213,6 +271,31 @@ export function WordGame({ mode, length = 6 }: { mode: Mode; length?: WordLength
         </small>
       </div>
 
+      <div className="word-round-tools">
+        <span>{daily ? "تحدي اليوم" : mode === "local" ? "كلمة صديق" : DIFFICULTY_LABELS[difficulty]} · {label} أحرف</span>
+        <button type="button" onClick={() => setStatsVisible(v => !v)} aria-expanded={statsVisible}>إحصائياتي</button>
+        {!over && <button type="button" disabled={hintUsed || !nextHint(answer, rows)} onClick={() => {
+          const revealed = nextHint(answer, rows);
+          if (!revealed || hintUsed) return;
+          setHintUsed(true); setHintText(`الحرف رقم ${revealed.index + 1} هو «${revealed.letter}»`); playSound("key");
+        }}>تلميح −١٠٠ نقطة</button>}
+      </div>
+      {hintUsed && <p className="word-hint" role="status">{hintText || "استخدمت تلميح الجولة قبل العودة."} · تلميح واحد لكل جولة</p>}
+      {storageWarning && <p className="word-hint">الحفظ غير متاح على هذا الجهاز؛ يمكنك مواصلة اللعب، لكن التقدم لن يبقى بعد الإغلاق.</p>}
+      {(statsVisible || over) && <section className="word-statistics" aria-label="إحصائيات تخمين الكلمات">
+        <div className="word-stat-numbers">{[["جولات", store.stats.played], ["نسبة الفوز", `${store.stats.played ? Math.round(store.stats.wins / store.stats.played * 100) : 0}%`], ["السلسلة الحالية", store.stats.streak], ["أطول سلسلة", store.stats.bestStreak], ["أفضل نتيجة", store.stats.bestScore]].map(([title, value]) => <div key={title}><strong>{value}</strong><small>{title}</small></div>)}</div>
+        <h3>توزيع محاولات الفوز</h3><div className="word-distribution">{store.stats.distribution.map((count, i) => <div key={i}><span>{i + 1}</span><div><span style={{ width: `${count ? Math.max(8, count / Math.max(1, ...store.stats.distribution) * 100) : 0}%` }} /></div><b>{count}</b></div>)}</div>
+        <small>محفوظة على هذا الجهاز فقط · السلسلة هي جولات الفوز المتتالية</small>
+      </section>}
+      {over && <section className="word-result" aria-label="نتيجة الجولة"><h3>{won ? "كلمة واحدة… وانتصار جديد!" : "كل محاولة تعلّمك شيئاً"}</h3><strong>{score} <small>نقطة</small></strong><p>النقاط حسب المحاولات والصعوبة والوقت؛ التلميح يقللها.</p>
+        <button type="button" className="primary-button" onClick={async () => {
+          const text = shareWordResult(rows, answer, won, daily ? `تحدي ${dailyKey.slice(0, 10)}` : "تخمين الكلمات", score);
+          try { await navigator.clipboard.writeText(text); setMessage("تم نسخ النتيجة دون كشف الكلمة."); }
+          catch { setMessage("النسخ غير متاح؛ حدّد النتيجة أدناه وانسخها يدوياً."); }
+        }}>نسخ النتيجة</button>
+        <details><summary>عرض نص المشاركة</summary><pre dir="auto">{shareWordResult(rows, answer, won, daily ? `تحدي ${dailyKey.slice(0, 10)}` : "تخمين الكلمات", score)}</pre></details>
+        {daily && <button type="button" onClick={onFreePlay}>تابع بجولة حرة</button>}
+      </section>}
       <div className="word-grid" role="grid" aria-label="شبكة تخمين الكلمة">
         {Array.from({ length: MAX_ATTEMPTS }, (_, r) => {
           const w = rows[r];

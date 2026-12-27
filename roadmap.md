@@ -37,3 +37,8 @@ Release check: confirm offline reopening on the published address after publishi
 - [x] Keep progress optional: blocked/unavailable browser storage never blocks gameplay
 - [x] Verify progress, favorites, achievements and blocked storage on desktop/mobile Chromium
 - [ ] Confirm offline reopening and image cache on the published address after publishing (workers intentionally disabled in preview)
+
+## Word game polish
+- [x] Curated difficulty dictionary, deterministic daily challenge and one hint per round
+- [x] Local scores, streaks, distributions, daily resume and result sharing
+- [x] Preserve friend secrets and both keyboards; verify rules and desktop/mobile sessions

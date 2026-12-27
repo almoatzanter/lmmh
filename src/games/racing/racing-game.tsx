@@ -95,11 +95,11 @@ export function RacingGame() {
         g.speed=Math.min(620,330+g.score*1.5);
         if(g.nitroOn && g.nitro>0){g.nitro=Math.max(0,g.nitro-35*dt);} else {g.nitro=Math.min(100,g.nitro+9*dt);}
         spawnClock+=dt; scoreClock+=dt;
-        if(spawnClock>Math.max(.48,1.12-g.score/1800)){spawnClock=0; const lane=Math.floor(Math.random()*3); g.obstacles.push({lane,y:-110,kind:Math.random()>.2?"car":"cone",color:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)]});}
+        if(spawnClock>Math.max(.48,1.12-g.score/1800)){spawnClock=0; const lane=Math.floor(Math.random()*3); g.obstacles.push({lane,y:-110,kind:Math.random()>.2?"car":"cone",color:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)] ?? "#ff4d6d"});}
         g.obstacles.forEach(o=>o.y+=(g.speed*(g.nitroOn?1.35:1))*dt);
         g.obstacles=g.obstacles.filter(o=>o.y<H+100);
         for(const o of g.obstacles){
-          if(!o.passed && o.y>H-175){o.passed=true;if(o.lane===g.lane && time-g.lastHit>850){g.lastHit=time;g.lives--;g.shake=15;g.flash=.28;particle(laneX[g.lane],H-135,"#ff466d",18);setLives(g.lives);if(g.lives<=0){setStatus("over");const final=Math.floor(g.score);setScore(final);setBest(old=>{const next=Math.max(old,final);try{localStorage.setItem(BEST_KEY,String(next));}catch{}return next;});}}}
+          if(!o.passed && o.y>H-175){o.passed=true;if(o.lane===g.lane && time-g.lastHit>850){g.lastHit=time;g.lives--;g.shake=15;g.flash=.28;particle((laneX[g.lane] ?? 240),H-135,"#ff466d",18);setLives(g.lives);if(g.lives<=0){setStatus("over");const final=Math.floor(g.score);setScore(final);setBest(old=>{const next=Math.max(old,final);try{localStorage.setItem(BEST_KEY,String(next));}catch{}return next;});}}}
         }
         if(scoreClock>.12){scoreClock=0;g.score+=1+(g.nitroOn?1:0);setScore(g.score);const lv=Math.floor(g.score/120)+1;setLevel(lv);}
         if(g.flash>0)g.flash=Math.max(0,g.flash-dt); if(g.shake>0)g.shake=Math.max(0,g.shake-40*dt);
@@ -122,10 +122,10 @@ export function RacingGame() {
       // subtle road sheen
       const sheen=ctx.createLinearGradient(100,0,380,0);sheen.addColorStop(0,"rgba(255,255,255,0)");sheen.addColorStop(.5,"rgba(255,255,255,.035)");sheen.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=sheen;ctx.fillRect(100,0,280,H);
       // obstacles
-      for(const o of g.obstacles){const x=laneX[o.lane];if(o.kind==="car")car(x,o.y,o.color);else{ctx.save();ctx.translate(x,o.y);ctx.shadowColor="#ff9b42";ctx.shadowBlur=18;ctx.fillStyle="#ff8b35";ctx.beginPath();ctx.moveTo(0,-29);ctx.lineTo(-21,25);ctx.lineTo(21,25);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#fff0c9";ctx.fillRect(-10,4,20,5);ctx.restore();}}
+      for(const o of g.obstacles){const x=laneX[o.lane] ?? 240;if(o.kind==="car")car(x,o.y,o.color);else{ctx.save();ctx.translate(x,o.y);ctx.shadowColor="#ff9b42";ctx.shadowBlur=18;ctx.fillStyle="#ff8b35";ctx.beginPath();ctx.moveTo(0,-29);ctx.lineTo(-21,25);ctx.lineTo(21,25);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#fff0c9";ctx.fillRect(-10,4,20,5);ctx.restore();}}
       // player glow + vehicle
-      if(active && g.nitroOn){glow(laneX[g.lane],H-88,23,"rgba(35,226,255,.4)",26);ctx.fillStyle="rgba(42,226,255,.45)";ctx.beginPath();ctx.moveTo(laneX[g.lane]-10,H-78);ctx.lineTo(laneX[g.lane]-5,H-22-Math.random()*30);ctx.lineTo(laneX[g.lane]+5,H-22-Math.random()*30);ctx.lineTo(laneX[g.lane]+10,H-78);ctx.fill();}
-      car(laneX[g.lane],H-135,"#20d9bd",true);
+      if(active && g.nitroOn){glow((laneX[g.lane] ?? 240),H-88,23,"rgba(35,226,255,.4)",26);ctx.fillStyle="rgba(42,226,255,.45)";ctx.beginPath();ctx.moveTo((laneX[g.lane] ?? 240)-10,H-78);ctx.lineTo((laneX[g.lane] ?? 240)-5,H-22-Math.random()*30);ctx.lineTo((laneX[g.lane] ?? 240)+5,H-22-Math.random()*30);ctx.lineTo((laneX[g.lane] ?? 240)+10,H-78);ctx.fill();}
+      car((laneX[g.lane] ?? 240),H-135,"#20d9bd",true);
       ctx.restore();
       // particles
       for(const p of g.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;g.particles=g.particles.filter(p=>p.life>0);

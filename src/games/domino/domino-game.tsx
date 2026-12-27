@@ -87,7 +87,7 @@ export function DominoGame({ mode }: { mode: Mode }) {
             : "win"
           : "draw";
 
-  useResultSound(outcome === "win" || outcome === "lose" ? outcome : null);
+  useResultSound(outcome !== null, outcome === "lose");
 
   function playerName(player: 0 | 1) {
     if (player === 0) return "اللاعب ١";
