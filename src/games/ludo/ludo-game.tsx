@@ -121,6 +121,7 @@ export function LudoGame({ mode }: { mode: Mode }) {
     <div className="ludo-toolbar"><div><span className="ludo-eyebrow">اللعبة الكلاسيكية</span><h3>لودو · طريقك إلى الفوز</h3></div><button className="ludo-new" onClick={()=>newGame()}>↻ لعبة جديدة</button></div>
     <div className="ludo-setup"><label>عدد اللاعبين <select value={playerCount} onChange={e=>newGame(Number(e.target.value) as 2|3|4)}><option value={2}>لاعبان</option><option value={3}>٣ لاعبين</option><option value={4}>٤ لاعبين</option></select></label><span>{mode==="computer"?"أنت البنفسجي · البقية حاسوب":"لعب محلي · تناوبوا على الجهاز"}</span></div>
     <div className="ludo-players">{Array.from({length:playerCount},(_,p)=><div key={p} className={`ludo-player ${turn===p?"is-active":""} player-${COLORS[p]}`}><i/><div><b>{p===0?"أنت":mode==="computer"?`الكمبيوتر ${p}`:`اللاعب ${p+1}`}</b><small>{tokens[p]?.filter(v=>v===LUDO_FINISH).length??0} من ٤ في النهاية</small></div><strong>{(tokens[p]??[]).filter(v=>v!==LUDO_FINISH).length} متبقية</strong></div>)}</div>
+    <div className="ludo-turn-panel"><div className="ludo-turn-copy"><small>الدور الحالي · {NAMES[turn]}</small><p role="status">{message}</p></div><button className="ludo-roll" disabled={(rolled&&!(dice===6&&movable.length===0))||rolling||winner>=0||isComputer(turn)||animating} onClick={()=>{if(rolled&&dice===6&&movable.length===0){setRolled(false);setDice(0);window.setTimeout(()=>roll(true),0);}else roll();}}>{rolling?"جارٍ الرمي…":rolled&&dice===6&&movable.length===0?"🎲 أعد رمي النرد":"🎲 ارمِ النرد"}</button></div>
     <div className="ludo-board-frame"><div className="ludo-board-classic" aria-label="لوحة لودو كلاسيكية ١٥ في ١٥" dir="ltr">
       <div className="ludo-base base-purple"><div className="ludo-base-title">ب</div>{HOME_SLOTS[0]!.map((_,i)=><span key={i}/>)}</div>
       <div className="ludo-base base-orange"><div className="ludo-base-title">ت</div>{HOME_SLOTS[1]!.map((_,i)=><span key={i}/>)}</div>
@@ -129,9 +130,18 @@ export function LudoGame({ mode }: { mode: Mode }) {
       {Array.from({length:15},(_,r)=>Array.from({length:15},(_,c)=>{const item=cellMap.get(`${r},${c}`);const base=(r<6&&c<6)?"purple":(r<6&&c>8)?"orange":(r>8&&c>8)?"mint":(r>8&&c<6)?"sky":"";const occupants=tokensAt(r,c);const movableHere=occupants.some(t=>t.p===turn&&movable.includes(t.i));return <div key={`${r}-${c}`} className={`ludo-cell ${base?`base-cell-${base}`:""} ${item?.kind??""} ${item?.index===0?"start-square start-purple":item?.index===13?"start-square start-orange":item?.index===26?"start-square start-mint":item?.index===39?"start-square start-sky":""} ${movableHere?"can-move":""}`} style={{gridRow:r+1,gridColumn:c+1}}>{item?.kind==="safe"?<span className="safe-star">★</span>:null}{occupants.map((t,k)=><button key={`${t.p}-${t.i}`} className={`ludo-piece piece-${COLORS[t.p]} ${movableHere&&t.p===turn&&movable.includes(t.i)?"piece-ready":""} ${t.home?"piece-home":""} ${t.home&&returnedTokens.includes(`${t.p}-${t.i}`)?"piece-return":""}`} style={{"--stack":k} as CSSProperties} aria-label={`قطعة ${NAMES[t.p]} رقم ${t.i+1}`} disabled={!rolled||t.p!==turn||!movable.includes(t.i)||isComputer(turn)||animating} onClick={()=>move(t.i)} onMouseEnter={()=>setHovered(t.p===turn&&movable.includes(t.i)?t.i:null)} onMouseLeave={()=>setHovered(null)}>{t.i+1}</button>)}</div>}))}
       {hovered!==null&&rolled&&movable.includes(hovered)&&(()=>{const target=pointFor(turn,ludoAdvance(tokens[turn]![hovered]!,dice));return <div className="ludo-preview" style={{gridRow:target.r+1,gridColumn:target.c+1}}/>;})()}
       <div className="ludo-center-art"><div className="finish-triangle tri-purple"/><div className="finish-triangle tri-orange"/><div className="finish-triangle tri-mint"/><div className="finish-triangle tri-sky"/><div className="finish-crown">♛</div></div>
-      <div className={`ludo-dice ${rolling?"is-rolling":""}`}><span>النرد</span><b>{rolling?"🎲":DICE[dice]||"🎲"}</b></div>
+      <div className={`ludo-dice ${rolling?"is-rolling":""}`} aria-label={rolling?"النرد يدور":`نتيجة النرد ${dice||"لم يُرمَ بعد"}`}>
+        <span>النرد</span>
+        <div className="ludo-die-cube" aria-hidden="true">
+          <i className="die-face die-front">{DICE[dice||1]}</i>
+          <i className="die-face die-back">⚅</i>
+          <i className="die-face die-right">⚃</i>
+          <i className="die-face die-left">⚁</i>
+          <i className="die-face die-top">⚄</i>
+          <i className="die-face die-bottom">⚂</i>
+        </div>
+      </div>
     </div></div>
-    <div className="ludo-turn-panel"><div className="ludo-turn-copy"><small>الدور الحالي · {NAMES[turn]}</small><p role="status">{message}</p></div><button className="ludo-roll" disabled={(rolled&&!(dice===6&&movable.length===0))||rolling||winner>=0||isComputer(turn)||animating} onClick={()=>{if(rolled&&dice===6&&movable.length===0){setRolled(false);setDice(0);window.setTimeout(()=>roll(true),0);}else roll();}}>{rolling?"جارٍ الرمي…":rolled&&dice===6&&movable.length===0?"🎲 أعد رمي النرد":"🎲 ارمِ النرد"}</button></div>
     {rankings.length>0&&<p className="ludo-ranking">🏅 الترتيب: {rankings.map(p=>NAMES[p]).join(" ← ")}</p>}
     <p className="rules-note ludo-rules">تحتاج إلى ٦ لإخراج القطعة من البيت، والنجوم ومربعات الانطلاق آمنة من الأسر.<br/>أكمل دورة اللوحة ثم ادخل عمودك الملوّن؛ يجب الوصول إلى النهاية بالعدد الدقيق.</p>
   </section>;
