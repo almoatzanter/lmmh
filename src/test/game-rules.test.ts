@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { bestTankAim } from "../games/tank/rules";\nimport { chooseComputerMove, getPlayableSides } from "../games/domino/rules";
+import { bestTankAim } from "../games/tank/rules";
+import { chooseComputerMove, getPlayableSides } from "../games/domino/rules";
 import {
   gradeWord,
   WORDS,
