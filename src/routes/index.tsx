@@ -524,109 +524,130 @@ function Home() {
           </footer>
         </div>
       </main>
-      <Dialog
-        open={selected !== null}
-        onOpenChange={(v) => {
-          if (!v) {
-            setSelected(null);
-            setPlaying(false);
-          }
-        }}
-      >
-        <DialogContent className="game-dialog" dir="rtl">
-          <DialogTitle className="dialog-title">{chosen?.name}</DialogTitle>
-          <DialogDescription>
-            {playing
-              ? "استمتع بوقتك! ابدأ جولة جديدة متى شئت."
-              : chosen?.id === "word"
-                ? "اختر عدد الحروف ومصدر الكلمة."
-                : "اختر منافسك واستعد للمرح."}
-          </DialogDescription>
-          {chosen && !playing ? (
-            <div className="game-setup">
-              <GameArt game={chosen.id} />
-              <p>{chosen.desc}</p>
-              {chosen.id === "word" && (
-                <fieldset className="word-length-options">
-                  <legend>عدد حروف الكلمة</legend>
-                  {([5, 6] as const).map((n) => (
-                    <button
-                      key={n}
-                      aria-pressed={wordLength === n}
-                      className={wordLength === n ? "mode-option chosen" : "mode-option"}
-                      onClick={() => setWordLength(n)}
-                    >
-                      {n === 5 ? "٥ أحرف" : "٦ أحرف"}
-                    </button>
-                  ))}
-                </fieldset>
-              )}
-              <div className="mode-options">
-                <button
-                  className={mode === "computer" ? "mode-option chosen" : "mode-option"}
-                  onClick={() => setMode("computer")}
-                >
-                  <Monitor size={26} />
-                  <b>{chosen.id === "word" ? "كلمة عشوائية" : "ضد الكمبيوتر"}</b>
-                  <small>
-                    {chosen.id === "word" ? "أنت تخمّن وحدك، بدون منافس" : "تحدّ ذكي، في أي وقت"}
-                  </small>
-                </button>
-                <button
-                  className={mode === "local" ? "mode-option chosen" : "mode-option"}
-                  onClick={() => setMode("local")}
-                >
-                  <Users size={26} />
-                  <b>{chosen.id === "word" ? "كلمة من صديق" : "مع صديق"}</b>
-                  <small>
-                    {chosen.id === "word"
-                      ? "صديقك يختار الكلمة وأنت تخمّنها"
-                      : "العبوا على نفس الجهاز"}
-                  </small>
-                </button>
-              </div>
-              <button className="primary-button start-button" disabled={!hydrated || !ready} onClick={start}>
-                ابدأ اللعب <ArrowLeft size={18} />
-              </button>
-              <span className="setup-note">
-                <WifiOff size={14} />
-                لا يحتاج اتصالاً أثناء اللعب
-              </span>
-            </div>
-          ) : playing && chosen ? (
-            <>
-              <div className="session-tools">
-                <span>
-                  <Users size={14} />
-                  {chosen.id === "word"
+            {chosen && (
+        <section className="game-screen" dir="rtl" aria-label={chosen.name}>
+          <header className="game-screen-bar">
+            <button
+              className="game-back-btn"
+              onClick={() => {
+                gameAudio.stop();
+                setSelected(null);
+                setPlaying(false);
+              }}
+            >
+              <ArrowRight size={18} />
+              <span>الرئيسية</span>
+            </button>
+
+            <div className="game-screen-title">
+              <h1>{chosen.name}</h1>
+              <small>
+                {playing
+                  ? chosen.id === "word"
                     ? mode === "computer"
                       ? "كلمة عشوائية · لعب فردي"
                       : "كلمة من صديق"
                     : mode === "computer"
                       ? "ضد الكمبيوتر"
-                      : "مع صديق على نفس الجهاز"}
-                </span>
+                      : "مع صديق على نفس الجهاز"
+                  : chosen.id === "word"
+                    ? "اختر عدد الحروف ومصدر الكلمة"
+                    : "اختر منافسك واستعد للمرح"}
+              </small>
+            </div>
+
+            {playing && (
+              <div className="game-screen-actions">
                 <button onClick={toggleSound} aria-pressed={sound}>
-                  {sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                  {sound ? "كتم الصوت" : "تشغيل الصوت"}
+                  {sound ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                  <span>{sound ? "كتم" : "الصوت"}</span>
                 </button>
-                <button onClick={() => { startRound(chosen.id); gameAudio.stop(); playSound("start"); setSession((s) => s + 1); }}>↻ جولة جديدة</button>
+                <button
+                  onClick={() => {
+                    startRound(chosen.id);
+                    gameAudio.stop();
+                    playSound("start");
+                    setSession((s) => s + 1);
+                  }}
+                >
+                  ↻ جولة جديدة
+                </button>
                 <button onClick={() => setPlaying(false)}>
-                  {chosen.id === "word" ? "تغيير الإعدادات" : "تغيير المنافس"}
+                  {chosen.id === "word" ? "الإعدادات" : "المنافس"}
                 </button>
               </div>
-              <div key={session}>
+            )}
+          </header>
+
+          <main className="game-screen-body">
+            {!playing ? (
+              <div className="game-setup game-setup-full">
+                <GameArt game={chosen.id} />
+                <p>{chosen.desc}</p>
+                {chosen.id === "word" && (
+                  <fieldset className="word-length-options">
+                    <legend>عدد حروف الكلمة</legend>
+                    {([5, 6] as const).map((n) => (
+                      <button
+                        key={n}
+                        aria-pressed={wordLength === n}
+                        className={wordLength === n ? "mode-option chosen" : "mode-option"}
+                        onClick={() => setWordLength(n)}
+                      >
+                        {n === 5 ? "٥ أحرف" : "٦ أحرف"}
+                      </button>
+                    ))}
+                  </fieldset>
+                )}
+                <div className="mode-options">
+                  <button
+                    className={mode === "computer" ? "mode-option chosen" : "mode-option"}
+                    onClick={() => setMode("computer")}
+                  >
+                    <Monitor size={26} />
+                    <b>{chosen.id === "word" ? "كلمة عشوائية" : "ضد الكمبيوتر"}</b>
+                    <small>
+                      {chosen.id === "word" ? "أنت تخمّن وحدك، بدون منافس" : "تحدّ ذكي، في أي وقت"}
+                    </small>
+                  </button>
+                  <button
+                    className={mode === "local" ? "mode-option chosen" : "mode-option"}
+                    onClick={() => setMode("local")}
+                  >
+                    <Users size={26} />
+                    <b>{chosen.id === "word" ? "كلمة من صديق" : "مع صديق"}</b>
+                    <small>
+                      {chosen.id === "word"
+                        ? "صديقك يختار الكلمة وأنت تخمّنها"
+                        : "العبوا على نفس الجهاز"}
+                    </small>
+                  </button>
+                </div>
+                <button
+                  className="primary-button start-button"
+                  disabled={!hydrated || !ready}
+                  onClick={start}
+                >
+                  ابدأ اللعب <ArrowLeft size={18} />
+                </button>
+                <span className="setup-note">
+                  <WifiOff size={14} />
+                  لا يحتاج اتصالاً أثناء اللعب
+                </span>
+              </div>
+            ) : (
+              <div className="game-stage" key={session}>
                 {chosen.id === "word" ? (
                   <WordGame mode={mode} length={wordLength} />
                 ) : chosen.id === "property" ? (
                   <PropertyGame mode={mode} />
                 ) : chosen.id === "ludo" ? (
                   <LudoGame mode={mode} />
-                                ) : chosen.id === "pool" ? (
+                ) : chosen.id === "pool" ? (
                   <BilliardsGame mode={mode} />
-                               ) : chosen.id === "reflex" ? (
+                ) : chosen.id === "reflex" ? (
                   <ReflexGame />
-                                ) : chosen.id === "racing" ? (
+                ) : chosen.id === "racing" ? (
                   <RacingGame />
                 ) : chosen.id === "domino" ? (
                   <DominoGame mode={mode} />
@@ -634,10 +655,10 @@ function Home() {
                   <TankGame mode={mode} />
                 )}
               </div>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+            )}
+          </main>
+        </section>
+      )}
       <Dialog open={install} onOpenChange={setInstall}>
         <DialogContent dir="rtl" className="info-dialog">
           <DialogTitle>خذ لمّة معك 📲</DialogTitle>
