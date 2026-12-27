@@ -316,3 +316,50 @@ body:has(.game-screen .ludo-pro){position:fixed!important;inset:0!important}
  .ludo-pro-layout{display:flex!important;flex-direction:column!important}
  .ludo-board-shell{width:min(100%,calc(100dvh - 210px))!important;max-width:calc(100dvh - 210px)!important}
 }
+
+
+/* Reference-led board rendering: sculpted SVG pawns and proper viewport containment */
+.pawn-sculpture{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 2px #11182766);pointer-events:none}
+.ludo-pawn{color:#9861ed!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+.ludo-pawn:before,.ludo-pawn:after{display:none!important}
+.ludo-pawn.pawn-violet{color:#9861ed!important}
+.ludo-pawn.pawn-amber{color:#ed9a32!important}
+.ludo-pawn.pawn-emerald{color:#27b986!important}
+.ludo-pawn.pawn-blue{color:#399be8!important}
+.ludo-pawn.ready{filter:drop-shadow(0 0 4px #ffdc79) drop-shadow(0 0 7px #fff)!important}
+.ludo-home-zone:before{
+ background:
+ radial-gradient(circle at 29% 34%,#ffffff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 71% 34%,#ffffff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 29% 68%,#ffffff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 71% 68%,#ffffff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ linear-gradient(145deg,#fff8e9,#d9c9ae)!important;
+}
+.ludo-pro-board{isolation:isolate}
+.ludo-square{transition:filter .18s}
+.ludo-square.safe:after{content:"";position:absolute;inset:13%;border:1px solid #fff8;border-radius:3px;pointer-events:none}
+.ludo-dice-stage{perspective:900px}
+.ludo-cube-scene{perspective:520px;transform-style:preserve-3d}
+.ludo-cube{transform-style:preserve-3d;backface-visibility:visible}
+.cube-face{backface-visibility:visible!important}
+html:has(.ludo-pro),body:has(.ludo-pro),#root:has(.ludo-pro){
+ width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;overscroll-behavior:none!important;
+}
+body:has(.ludo-pro){position:fixed!important;inset:0!important}
+#root:has(.ludo-pro){position:fixed!important;inset:0!important}
+.game-screen:has(.ludo-pro){position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;overflow:hidden!important}
+.game-screen:has(.ludo-pro) .game-screen-body,.game-screen:has(.ludo-pro) .game-stage{min-height:0!important;max-height:none!important;overflow:hidden!important}
+.ludo-pro{height:100%!important;min-height:0!important}
+.ludo-pro-layout{min-height:0!important;overflow:hidden!important}
+@media(min-width:681px){
+ .ludo-pro-layout{grid-template-columns:minmax(245px,290px) minmax(0,1fr)!important;gap:clamp(22px,4vw,58px)!important}
+ .ludo-board-shell{width:min( min(100%, calc(100dvh - 118px)), 88dvh)!important;max-width:88dvh!important}
+ .ludo-console{max-width:290px!important}
+}
+@media(max-width:680px){
+ .game-screen:has(.ludo-pro){height:100dvh!important}
+ .ludo-board-shell{width:min(calc(100vw - 16px),calc(100dvh - 205px))!important;max-width:calc(100vw - 16px)!important}
+ .ludo-home-zone:before{inset:18%!important}
+ .pawn-sculpture{width:100%;height:100%}
+}
+@media(prefers-reduced-motion:reduce){.pawn-sculpture{filter:none}}
