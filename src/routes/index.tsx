@@ -6,6 +6,7 @@ import {
   Download,
   WifiOff,
   ArrowLeft,
+  ArrowRight,
   Search,
   Star,
   Users,
