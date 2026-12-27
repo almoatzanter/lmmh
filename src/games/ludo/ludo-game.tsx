@@ -1,148 +1,76 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { playSound } from "../../lib/game-audio";
-import { useResultSound } from "../../hooks/use-game-sound";
-import {
-  chooseLudoAiMove, ludoAdvance, ludoApplyMove, ludoCanMove, ludoHasWon,
-  ludoThreeSixes, LUDO_FINISH, LUDO_SAFE_SQUARES,
-} from "./rules";
 import type { Mode } from "../types";
 
-type Point = { r: number; c: number };
-const TRACK: Point[] = [
-  {r:6,c:1},{r:6,c:2},{r:6,c:3},{r:6,c:4},{r:6,c:5},
-  {r:5,c:6},{r:4,c:6},{r:3,c:6},{r:2,c:6},{r:1,c:6},{r:0,c:6},
-  {r:0,c:7},{r:0,c:8},{r:1,c:8},{r:2,c:8},{r:3,c:8},{r:4,c:8},{r:5,c:8},
-  {r:6,c:9},{r:6,c:10},{r:6,c:11},{r:6,c:12},{r:6,c:13},{r:6,c:14},
-  {r:7,c:14},{r:8,c:14},{r:8,c:13},{r:8,c:12},{r:8,c:11},{r:8,c:10},{r:8,c:9},
-  {r:9,c:8},{r:10,c:8},{r:11,c:8},{r:12,c:8},{r:13,c:8},{r:14,c:8},
-  {r:14,c:7},{r:14,c:6},{r:13,c:6},{r:12,c:6},{r:11,c:6},{r:10,c:6},{r:9,c:6},
-  {r:8,c:5},{r:8,c:4},{r:8,c:3},{r:8,c:2},{r:8,c:1},{r:8,c:0},
-  {r:7,c:0},{r:6,c:0},
+type Point = { r:number; c:number };
+const TRACK:Point[]=[
+{r:6,c:1},{r:6,c:2},{r:6,c:3},{r:6,c:4},{r:6,c:5},{r:5,c:6},{r:4,c:6},{r:3,c:6},{r:2,c:6},{r:1,c:6},{r:0,c:6},{r:0,c:7},{r:0,c:8},{r:1,c:8},{r:2,c:8},{r:3,c:8},{r:4,c:8},{r:5,c:8},{r:6,c:9},{r:6,c:10},{r:6,c:11},{r:6,c:12},{r:6,c:13},{r:6,c:14},{r:7,c:14},{r:8,c:14},{r:8,c:13},{r:8,c:12},{r:8,c:11},{r:8,c:10},{r:8,c:9},{r:9,c:8},{r:10,c:8},{r:11,c:8},{r:12,c:8},{r:13,c:8},{r:14,c:8},{r:14,c:7},{r:14,c:6},{r:13,c:6},{r:12,c:6},{r:11,c:6},{r:10,c:6},{r:9,c:6},{r:8,c:5},{r:8,c:4},{r:8,c:3},{r:8,c:2},{r:8,c:1},{r:8,c:0},{r:7,c:0},{r:6,c:0}
 ];
-const LANES: Point[][] = [
-  Array.from({length:5},(_,i)=>({r:7,c:1+i})),
-  Array.from({length:5},(_,i)=>({r:1+i,c:7})),
-  Array.from({length:5},(_,i)=>({r:7,c:13-i})),
-  Array.from({length:5},(_,i)=>({r:13-i,c:7})),
+const LANES:Point[][]=[Array.from({length:5},(_,i)=>({r:7,c:1+i})),Array.from({length:5},(_,i)=>({r:1+i,c:7})),Array.from({length:5},(_,i)=>({r:7,c:13-i})),Array.from({length:5},(_,i)=>({r:13-i,c:7}))];
+const HOME:Point[][]=[
+[{r:2,c:2},{r:2,c:4},{r:4,c:2},{r:4,c:4}],
+[{r:2,c:10},{r:2,c:12},{r:4,c:10},{r:4,c:12}],
+[{r:10,c:10},{r:10,c:12},{r:12,c:10},{r:12,c:12}],
+[{r:10,c:2},{r:10,c:4},{r:12,c:2},{r:12,c:4}]
 ];
-const COLORS = ["purple","orange","mint","sky"] as const;
-const NAMES = ["البنفسجي","البرتقالي","الأخضر","الأزرق"];
-const STARTS = [0,13,26,39];
-const HOME_SLOTS: Point[][] = [
-  [{r:1,c:1},{r:1,c:4},{r:4,c:1},{r:4,c:4}],
-  [{r:1,c:10},{r:1,c:13},{r:4,c:10},{r:4,c:13}],
-  [{r:10,c:10},{r:10,c:13},{r:13,c:10},{r:13,c:13}],
-  [{r:10,c:1},{r:10,c:4},{r:13,c:1},{r:13,c:4}],
-];
-const DICE = ["","⚀","⚁","⚂","⚃","⚄","⚅"];
-const pointFor = (player:number, progress:number):Point => progress < 52 ? TRACK[(STARTS[player]!+progress)%52]! : LANES[player]![progress-52] ?? {r:7,c:7};
+const COLORS=["violet","amber","emerald","blue"] as const;
+const NAMES=["البنفسجي","الذهبي","الأخضر","الأزرق"];
+const START=[0,13,26,39], SAFE=[0,8,13,21,26,34,39,47], FINISH=57;
+const fresh=(n:number)=>Array.from({length:n},()=>[-1,-1,-1,-1]);
+const key=(r:number,c:number)=>r+","+c;
+const world=(p:number,pos:number)=>(START[p]!+pos)%52;
+const safeAt=(p:number,pos:number)=>pos>=0&&pos<52&&SAFE.includes(world(p,pos));
+const canMove=(pos:number,d:number)=>pos===-1?d===6:pos<FINISH&&pos+d<=FINISH;
+const advance=(pos:number,d:number)=>canMove(pos,d)?(pos===-1?0:pos+d):pos;
+const pointFor=(p:number,pos:number):Point=>pos<52?TRACK[world(p,pos)]!:LANES[p]![pos-52]??{r:7,c:7};
+function aiMove(tokens:number[][],p:number,d:number,legal:number[]){
+ const score=(i:number)=>{const old=tokens[p]![i]!,next=advance(old,d);if(next===FINISH)return 10000;if(next>=52)return 8000+next;const square=world(p,next);const capture=tokens.some((row,q)=>q!==p&&row.some(v=>v>=0&&v<52&&world(q,v)===square))&&!safeAt(p,next);if(capture)return 7000;if(old===-1)return 6000;if(safeAt(p,next))return 5000+next;const danger=tokens.some((row,q)=>q!==p&&row.some(v=>v>=0&&v<52&&!safeAt(q,v)&&(world(q,v)-square+52)%52<=6));return next-(danger?100:0);};
+ return [...legal].sort((a,b)=>score(b)-score(a))[0];
+}
 
-export function LudoGame({ mode }: { mode: Mode }) {
-  const [playerCount,setPlayerCount] = useState<2|3|4>(2);
-  const [tokens,setTokens] = useState<number[][]>(Array.from({length:2},()=>[-1,-1,-1,-1]));
-  const [turn,setTurn] = useState(0), [dice,setDice] = useState(0), [rolled,setRolled] = useState(false);
-  const [sixStreak,setSixStreak] = useState(0), [message,setMessage] = useState("ارمِ ٦ لإخراج قطعة من البيت، ثم أكمل المسار حتى خط النهاية.");
-  const [rolling,setRolling] = useState(false), [animating,setAnimating] = useState(false), [rankings,setRankings] = useState<number[]>([]);
-  const [hovered,setHovered] = useState<number|null>(null), [returnedTokens,setReturnedTokens] = useState<string[]>([]);
-  const isComputer = useCallback((p:number) => mode === "computer" && p !== 0,[mode]);
-  const winner = tokens.findIndex((row)=>ludoHasWon(row));
-  useResultSound(winner >= 0, mode === "computer" && winner !== 0);
-  const movable = useMemo(()=> (tokens[turn]??[]).map((p,i)=>ludoCanMove(p,dice)?i:-1).filter(i=>i>=0),[tokens,turn,dice]);
-
-  function newGame(count:2|3|4=playerCount) {
-    setPlayerCount(count); setTokens(Array.from({length:count},()=>[-1,-1,-1,-1]));
-    setTurn(0); setDice(0); setRolled(false); setSixStreak(0); setRolling(false); setAnimating(false); setRankings([]); setHovered(null); setReturnedTokens([]);
-    setMessage("بدأت اللعبة! اللاعب البنفسجي يبدأ. ارمِ النرد."); playSound("start");
-  }
-  const passTurn = useCallback((text:string) => {
-    setMessage(text); setRolled(false); setDice(0); setSixStreak(0); setTurn(t=>(t+1)%playerCount);
-  },[playerCount]);
-  function roll(force = false) {
-    if((rolled&&!force)||rolling||winner>=0||animating||isComputer(turn)) return;
-    playSound("dice"); setRolling(true);
-    const result=1+Math.floor(Math.random()*6);
-    window.setTimeout(()=>{
-      setDice(result); setRolling(false);
-      if(ludoThreeSixes(sixStreak,result)) { passTurn("ثلاث ستات متتالية! يُلغى الدور وينتقل اللعب إلى المنافس."); return; }
-      setSixStreak(result===6?sixStreak+1:0); setRolled(true);
-      const can=(tokens[turn]??[]).some(p=>ludoCanMove(p,result));
-      if(!can) {
-        if(result===6) setMessage("لا توجد حركة متاحة، لكن حصلت على ٦! ارمِ النرد مرة أخرى.");
-        else passTurn("لا توجد حركة قانونية؛ انتقل الدور تلقائياً.");
-      } else setMessage(result===6?"٦! يمكنك إخراج قطعة أو تحريك قطعة أخرى، وتحصل على دور إضافي.":"اختر إحدى القطع المضيئة لتحريكها.");
-    },520);
-  }
-  function move(index:number) {
-    if(!rolled||!movable.includes(index)||isComputer(turn)||animating) return;
-    const before=tokens[turn]![index]!;
-    const result=ludoApplyMove(tokens,turn,index,dice);
-    setAnimating(true); playSound("move");
-    // Step animation is deliberately short and local; the final rules state is committed after it.
-    const steps=before===-1?1:Math.max(1,Math.min(dice,6));
-    let step=0;
-    const animateStep=()=>{
-      step++;
-      if(step<steps) {
-        setTokens(old=>old.map((row,p)=>row.map((value,i)=>p===turn&&i===index?before+step:value)));
-        window.setTimeout(animateStep,95);
-        return;
-      }
-      setTokens(result.tokens); setAnimating(false);
-      if(result.captured.length) { setReturnedTokens(result.captured.map(({player,token})=>`${player}-${token}`)); window.setTimeout(()=>setReturnedTokens([]),520); playSound("capture"); setMessage(`ضربة موفقة! أعدت ${result.captured.length} من قطع الخصم إلى البيت، وحصلت على دور إضافي.`); }
-      else if(result.finished) { playSound("finish"); setMessage("وصلت قطعة إلى منطقة النهاية! أحسنت."); }
-      else if(before===-1) setMessage("خرجت قطعة من البيت! وبما أنك أخرجتها برمية ٦، لك دور إضافي.");
-      else if(result.safe) setMessage("وصلت إلى مربع آمن ⭐؛ لا يمكن أسر قطعتك هنا.");
-      else setMessage("تحركت القطعة بنجاح.");
-      if(result.won) { setRankings(r=>[...r,turn]); setMessage(`🏆 فاز ${NAMES[turn]}! اكتملت القطع الأربع.`); setRolled(false); return; }
-      setRolled(false); setDice(0);
-      if(dice===6||result.captured.length) setMessage(m=>`${m} الدور لك مجدداً، ارمِ النرد.`);
-      else { setSixStreak(0); setTurn(t=>(t+1)%playerCount); }
-    };
-    window.setTimeout(animateStep,95);
-  }
-  useEffect(()=>{
-    if(!isComputer(turn)||winner>=0||rolling||animating) return;
-    const timer=window.setTimeout(()=>{
-      if(!rolled) { playSound("dice"); const d=1+Math.floor(Math.random()*6); setDice(d); if(ludoThreeSixes(sixStreak,d)){passTurn("ثلاث ستات متتالية للكمبيوتر؛ انتقل الدور إليك.");return;} setSixStreak(d===6?sixStreak+1:0); setRolled(true); const legal=(tokens[turn]??[]).map((p,i)=>ludoCanMove(p,d)?i:-1).filter(i=>i>=0); if(!legal.length&&d!==6) passTurn("لم يجد الكمبيوتر حركة قانونية؛ دورك الآن."); else if(!legal.length) setMessage("الكمبيوتر حصل على ٦ ولا توجد حركة؛ يعيد الرمية."); else setMessage("الكمبيوتر يفكر في أفضل حركة…"); }
-      else { const legal=(tokens[turn]??[]).map((p,i)=>ludoCanMove(p,dice)?i:-1).filter(i=>i>=0); if(!legal.length&&dice===6){setRolled(false);setDice(0);setMessage("حصل الكمبيوتر على ٦ بلا حركة؛ يعيد الرمية.");return;} const best=chooseLudoAiMove(tokens,turn,dice,legal); if(best!==undefined){ const result=ludoApplyMove(tokens,turn,best,dice); setTokens(result.tokens); setRolled(false); setDice(0); if(result.captured.length){setReturnedTokens(result.captured.map(({player,token})=>`${player}-${token}`));window.setTimeout(()=>setReturnedTokens([]),520);playSound("capture");setMessage("الكمبيوتر أسر قطعة! يحصل على دور إضافي.");}else if(result.finished){playSound("finish");setMessage("أوصل الكمبيوتر قطعة إلى النهاية!");}else setMessage("حرّك الكمبيوتر قطعته."); if(result.won){setMessage(`🏆 فاز ${NAMES[turn]}!`);return;} if(dice===6||result.captured.length){setMessage("الكمبيوتر يلعب مرة أخرى.");}else{setSixStreak(0);setTurn(t=>(t+1)%playerCount);setMessage("انتهى دور الكمبيوتر. دورك الآن.");} playSound("move");}else passTurn("لا توجد حركة للكمبيوتر؛ دورك الآن."); }
-    },750);
-    return ()=>window.clearTimeout(timer);
-  },[turn,rolled,dice,tokens,playerCount,mode,winner,rolling,animating,sixStreak,isComputer,passTurn]);
-
-  const cellMap=new Map<string,{kind:string;index:number}>();
-  TRACK.forEach((p,i)=>cellMap.set(`${p.r},${p.c}`,{kind:LUDO_SAFE_SQUARES.includes(i as never)?"safe":"track",index:i}));
-  LANES.forEach((lane,p)=>lane.forEach((v,i)=>cellMap.set(`${v.r},${v.c}`,{kind:`lane lane-${p}`,index:i})));
-  const tokensAt=(r:number,c:number)=>tokens.flatMap((row,p)=>row.flatMap((progress,i)=>{
-    if(progress===-1){const h=HOME_SLOTS[p]?.[i];return h?.r===r&&h.c===c?[{p,i,home:true}]:[];}
-    if(progress===LUDO_FINISH)return [];
-    const q=pointFor(p,progress);return q.r===r&&q.c===c?[{p,i,home:false}]:[];
-  }));
-  return <section className="ludo-game" dir="rtl">
-    <div className="ludo-toolbar"><div><span className="ludo-eyebrow">اللعبة الكلاسيكية</span><h3>لودو · طريقك إلى الفوز</h3></div><button className="ludo-new" onClick={()=>newGame()}>↻ لعبة جديدة</button></div>
-    <div className="ludo-setup"><label>عدد اللاعبين <select value={playerCount} onChange={e=>newGame(Number(e.target.value) as 2|3|4)}><option value={2}>لاعبان</option><option value={3}>٣ لاعبين</option><option value={4}>٤ لاعبين</option></select></label><span>{mode==="computer"?"أنت البنفسجي · البقية حاسوب":"لعب محلي · تناوبوا على الجهاز"}</span></div>
-    <div className="ludo-players">{Array.from({length:playerCount},(_,p)=><div key={p} className={`ludo-player ${turn===p?"is-active":""} player-${COLORS[p]}`}><i/><div><b>{p===0?"أنت":mode==="computer"?`الكمبيوتر ${p}`:`اللاعب ${p+1}`}</b><small>{tokens[p]?.filter(v=>v===LUDO_FINISH).length??0} من ٤ في النهاية</small></div><strong>{(tokens[p]??[]).filter(v=>v!==LUDO_FINISH).length} متبقية</strong></div>)}</div>
-    <div className="ludo-turn-panel"><div className="ludo-turn-copy"><small>الدور الحالي · {NAMES[turn]}</small><p role="status">{message}</p></div><button className="ludo-roll" disabled={(rolled&&!(dice===6&&movable.length===0))||rolling||winner>=0||isComputer(turn)||animating} onClick={()=>{if(rolled&&dice===6&&movable.length===0){setRolled(false);setDice(0);window.setTimeout(()=>roll(true),0);}else roll();}}>{rolling?"جارٍ الرمي…":rolled&&dice===6&&movable.length===0?"🎲 أعد رمي النرد":"🎲 ارمِ النرد"}</button></div>
-    <div className="ludo-board-frame"><div className="ludo-board-classic" aria-label="لوحة لودو كلاسيكية ١٥ في ١٥" dir="ltr">
-      <div className="ludo-base base-purple"><div className="ludo-base-title">ب</div>{HOME_SLOTS[0]!.map((_,i)=><span key={i}/>)}</div>
-      <div className="ludo-base base-orange"><div className="ludo-base-title">ت</div>{HOME_SLOTS[1]!.map((_,i)=><span key={i}/>)}</div>
-      <div className="ludo-base base-mint"><div className="ludo-base-title">خ</div>{HOME_SLOTS[2]!.map((_,i)=><span key={i}/>)}</div>
-      <div className="ludo-base base-sky"><div className="ludo-base-title">ز</div>{HOME_SLOTS[3]!.map((_,i)=><span key={i}/>)}</div>
-      {Array.from({length:15},(_,r)=>Array.from({length:15},(_,c)=>{const item=cellMap.get(`${r},${c}`);const base=(r<6&&c<6)?"purple":(r<6&&c>8)?"orange":(r>8&&c>8)?"mint":(r>8&&c<6)?"sky":"";const occupants=tokensAt(r,c);const movableHere=occupants.some(t=>t.p===turn&&movable.includes(t.i));return <div key={`${r}-${c}`} className={`ludo-cell ${base?`base-cell-${base}`:""} ${item?.kind??""} ${item?.index===0?"start-square start-purple":item?.index===13?"start-square start-orange":item?.index===26?"start-square start-mint":item?.index===39?"start-square start-sky":""} ${movableHere?"can-move":""}`} style={{gridRow:r+1,gridColumn:c+1}}>{item?.kind==="safe"?<span className="safe-star">★</span>:null}{occupants.map((t,k)=><button key={`${t.p}-${t.i}`} className={`ludo-piece piece-${COLORS[t.p]} ${movableHere&&t.p===turn&&movable.includes(t.i)?"piece-ready":""} ${t.home?"piece-home":""} ${t.home&&returnedTokens.includes(`${t.p}-${t.i}`)?"piece-return":""}`} style={{"--stack":k} as CSSProperties} aria-label={`قطعة ${NAMES[t.p]} رقم ${t.i+1}`} disabled={!rolled||t.p!==turn||!movable.includes(t.i)||isComputer(turn)||animating} onClick={()=>move(t.i)} onMouseEnter={()=>setHovered(t.p===turn&&movable.includes(t.i)?t.i:null)} onMouseLeave={()=>setHovered(null)}>{t.i+1}</button>)}</div>}))}
-      {hovered!==null&&rolled&&movable.includes(hovered)&&(()=>{const target=pointFor(turn,ludoAdvance(tokens[turn]![hovered]!,dice));return <div className="ludo-preview" style={{gridRow:target.r+1,gridColumn:target.c+1}}/>;})()}
-      <div className="ludo-center-art"><div className="finish-triangle tri-purple"/><div className="finish-triangle tri-orange"/><div className="finish-triangle tri-mint"/><div className="finish-triangle tri-sky"/><div className="finish-crown">♛</div></div>
-      <div className={`ludo-dice ${rolling?"is-rolling":""}`} aria-label={rolling?"النرد يدور":`نتيجة النرد ${dice||"لم يُرمَ بعد"}`}>
-        <span>النرد</span>
-        <div className="ludo-die-cube" aria-hidden="true">
-          <i className="die-face die-front">{DICE[dice||1]}</i>
-          <i className="die-face die-back">⚅</i>
-          <i className="die-face die-right">⚃</i>
-          <i className="die-face die-left">⚁</i>
-          <i className="die-face die-top">⚄</i>
-          <i className="die-face die-bottom">⚂</i>
-        </div>
-      </div>
-    </div></div>
-    {rankings.length>0&&<p className="ludo-ranking">🏅 الترتيب: {rankings.map(p=>NAMES[p]).join(" ← ")}</p>}
-    <p className="rules-note ludo-rules">تحتاج إلى ٦ لإخراج القطعة من البيت، والنجوم ومربعات الانطلاق آمنة من الأسر.<br/>أكمل دورة اللوحة ثم ادخل عمودك الملوّن؛ يجب الوصول إلى النهاية بالعدد الدقيق.</p>
-  </section>;
+export function LudoGame({mode}:{mode:Mode}){
+ const [count,setCount]=useState<2|3|4>(2);
+ const [tokens,setTokens]=useState<number[][]>(()=>fresh(2));
+ const [turn,setTurn]=useState(0),[dice,setDice]=useState<number|null>(null);
+ const [rolling,setRolling]=useState(false),[moving,setMoving]=useState(false);
+ const [message,setMessage]=useState("ارمِ النرد، واختر قطعتك للانطلاق.");
+ const [winner,setWinner]=useState<number|null>(null),[sixStreak,setSixStreak]=useState(0);
+ const [lastPawn,setLastPawn]=useState<string|null>(null),[help,setHelp]=useState(false);
+ const timers=useRef<number[]>([]);
+ const computer=(p:number)=>mode==="computer"&&p!==0;
+ const legal=useMemo(()=>dice===null?[]:(tokens[turn]??[]).map((v,i)=>canMove(v,dice)?i:-1).filter(i=>i>=0),[tokens,turn,dice]);
+ const done=(p:number)=>(tokens[p]??[]).filter(v=>v===FINISH).length;
+ const later=(fn:()=>void,ms:number)=>{const id=window.setTimeout(fn,ms);timers.current.push(id);};
+ useEffect(()=>()=>timers.current.forEach(id=>window.clearTimeout(id)),[]);
+ const newGame=(n:2|3|4=count)=>{timers.current.forEach(id=>window.clearTimeout(id));timers.current=[];setCount(n);setTokens(fresh(n));setTurn(0);setDice(null);setRolling(false);setMoving(false);setWinner(null);setSixStreak(0);setLastPawn(null);setMessage("جولة جديدة! البنفسجي يبدأ.");playSound("start");};
+ const pass=(extra=false)=>{setDice(null);setLastPawn(null);if(!extra){setSixStreak(0);setTurn(v=>(v+1)%count);}};
+ const roll=(auto=false)=>{if(rolling||moving||winner!==null||dice!==null||(!auto&&computer(turn)))return;setRolling(true);playSound("dice");later(()=>{const d=1+Math.floor(Math.random()*6);setDice(d);setRolling(false);if(d===6&&sixStreak>=2){setMessage("ثلاث ستات متتالية! الدور التالي.");later(()=>pass(),700);return;}setSixStreak(d===6?sixStreak+1:0);const options=(tokens[turn]??[]).map((v,i)=>canMove(v,d)?i:-1).filter(i=>i>=0);if(!options.length){setMessage(d===6?"ستة أخرى! لا توجد قطعة متاحة، أعد الرمية.":"لا توجد حركة متاحة؛ ينتقل الدور.");later(()=>d===6?setDice(null):pass(),800);}else setMessage(d===6?"ستة! أخرج قطعة أو تقدّم بها.":"اختر إحدى القطع المضيئة.");},650);};
+ const move=(index:number,auto=false)=>{if(dice===null||!legal.includes(index)||moving||winner!==null||(!auto&&computer(turn)))return;const d=dice,start=tokens[turn]![index]!,end=advance(start,d);const result=tokens.map(row=>[...row]);result[turn]![index]=end;const captured:{p:number;i:number}[]=[];if(end>=0&&end<52&&!safeAt(turn,end)){const square=world(turn,end);result.forEach((row,p)=>{if(p!==turn)row.forEach((v,i)=>{if(v>=0&&v<52&&world(p,v)===square){row[i]=-1;captured.push({p,i});}});});}
+ setMoving(true);setLastPawn(turn+"-"+index);playSound("move");let step=0;const total=start===-1?1:Math.max(1,Math.min(d,6));const animate=()=>{step++;if(step<total){setTokens(old=>old.map((row,p)=>row.map((v,i)=>p===turn&&i===index?(start===-1?0:start+step):v)));later(animate,100);return;}setTokens(result);setMoving(false);setDice(null);setLastPawn(null);if(captured.length){playSound("capture");setMessage("ضربة موفقة! أعدت قطعة منافسك إلى البيت.");}else if(end===FINISH){playSound("finish");setMessage("وصلت قطعتك إلى النهاية!");}else if(start===-1)setMessage("انطلقت قطعتك إلى السباق!");else if(safeAt(turn,end))setMessage("قطعتك في مربع آمن.");else setMessage("حركة جميلة!");if(result[turn]!.every(v=>v===FINISH)){setWinner(turn);setMessage("فاز "+NAMES[turn]+"!");playSound("win");return;}const extra=d===6||captured.length>0;if(extra)setMessage(captured.length?"الأسر يمنحك رمية إضافية.":"ستة! لك رمية إضافية.");else setMessage("انتهى دورك. حظاً أوفر في الدور القادم.");if(!extra)pass();};later(animate,110);};
+ useEffect(()=>{if(!computer(turn)||winner!==null||rolling||moving)return;const id=window.setTimeout(()=>{if(dice===null){roll(true);return;}const options=(tokens[turn]??[]).map((v,i)=>canMove(v,dice)?i:-1).filter(i=>i>=0);if(options.length){const choice=aiMove(tokens,turn,dice,options);if(choice!==undefined)move(choice,true);}},850);return()=>window.clearTimeout(id);},[turn,dice,tokens,winner,rolling,moving,sixStreak]);
+ const occupants=(r:number,c:number)=>tokens.flatMap((row,p)=>row.flatMap((pos,i)=>{const pt=pos===-1?HOME[p]?.[i]:pos===FINISH?null:pointFor(p,pos);return pt?.r===r&&pt.c===c?[{p,i}]:[];}));
+ const cells=new Map<string,{kind:string;index:number}>();
+ TRACK.forEach((pt,i)=>cells.set(key(pt.r,pt.c),{kind:SAFE.includes(i)?"safe":"path",index:i}));
+ LANES.forEach((lane,p)=>lane.forEach((pt,i)=>cells.set(key(pt.r,pt.c),{kind:"lane-"+p,index:i})));
+ const pipCount=dice??1;
+ const human=!computer(turn)&&winner===null;
+ return <section className="ludo-pro" dir="rtl">
+  <header className="ludo-pro-top"><div className="ludo-brand"><span>✦</span><div><b>لــودو</b><small>رحلة إلى القمّة</small></div></div><div className="ludo-turn-indicator"><i className={winner!==null?"won":""}/>{winner!==null?"انتهت الجولة":"دور "+NAMES[turn]}</div><div className="ludo-top-actions"><button onClick={()=>setHelp(v=>!v)} aria-label="المساعدة">؟</button><button onClick={()=>newGame()} aria-label="إعادة اللعبة">↻</button></div></header>
+  <div className="ludo-pro-layout">
+   <div className="ludo-board-area"><div className="ludo-board-shell"><div className="ludo-pro-board" dir="ltr">
+    <div className="ludo-home-zone zone-violet"><span>VIOLET</span></div><div className="ludo-home-zone zone-amber"><span>AMBER</span></div><div className="ludo-home-zone zone-emerald"><span>EMERALD</span></div><div className="ludo-home-zone zone-blue"><span>BLUE</span></div>
+    {Array.from({length:15},(_,r)=>Array.from({length:15},(_,c)=>{const cell=cells.get(key(r,c));const start=cell?.kind==="path"?START.indexOf(cell.index):-1;return <div key={key(r,c)} className={["ludo-square",cell?.kind??"",start>=0?"start-"+COLORS[start]:""].join(" ")} style={{gridRow:r+1,gridColumn:c+1}}>{cell?.kind==="safe"&&<span className="ludo-safe-star">✦</span>}{start>=0&&<span className="ludo-start-dot"/>}</div>;}))}
+    <div className="ludo-center"><i className="center-violet"/><i className="center-amber"/><i className="center-emerald"/><i className="center-blue"/><b>✦</b></div>
+    {tokens.flatMap((row,p)=>row.flatMap((pos,i)=>{if(pos===FINISH)return [];const pt=pos===-1?HOME[p]![i]!:pointFor(p,pos);const stack=occupants(pt.r,pt.c).findIndex(v=>v.p===p&&v.i===i);const ready=human&&dice!==null&&turn===p&&legal.includes(i)&&!moving;return [<button key={p+"-"+i} type="button" className={["ludo-pawn","pawn-"+COLORS[p],pos===-1?"at-home":"",ready?"ready":"",lastPawn===p+"-"+i?"last-moved":""].join(" ")} style={{gridRow:pt.r+1,gridColumn:pt.c+1,"--stack":stack} as CSSProperties} disabled={!ready} onClick={()=>move(i)} aria-label={"قطعة "+NAMES[p]+" "+(i+1)}>{i+1}</button>];}))}
+   </div></div></div>
+   <aside className="ludo-console">
+    <div className="ludo-player-list">{Array.from({length:count},(_,p)=><div key={p} className={"ludo-player-card player-"+COLORS[p]+(turn===p?" active":"")}><i/><div><b>{p===0?"أنت":mode==="computer"?"الكمبيوتر":"اللاعب "+(p+1)}</b><small>{NAMES[p]}</small></div><strong>{done(p)}<small>/٤</small></strong></div>)}</div>
+    <div className={"ludo-dice-stage"+(rolling?" rolling":"")+(dice!==null?" has-dice":"")}><span>{rolling?"النرد يتدحرج":dice!==null?"نتيجة الرمية":"حان وقت الرمي"}</span><div className="ludo-cube-scene"><div className="ludo-cube"><div className="cube-face cube-front">{Array.from({length:pipCount},(_,i)=><i key={i}/>)}</div><div className="cube-face cube-back">{Array.from({length:6},(_,i)=><i key={i}/>)}</div><div className="cube-face cube-right">{Array.from({length:4},(_,i)=><i key={i}/>)}</div><div className="cube-face cube-left">{Array.from({length:2},(_,i)=><i key={i}/>)}</div><div className="cube-face cube-top">{Array.from({length:5},(_,i)=><i key={i}/>)}</div><div className="cube-face cube-bottom">{Array.from({length:3},(_,i)=><i key={i}/>)}</div></div></div><b>{dice===null?"—":dice.toLocaleString("ar")}</b></div>
+    <div className="ludo-action-card"><div className="ludo-action-message"><small>رسالة اللعبة</small><b>{message}</b></div>{winner!==null?<button className="ludo-roll-button" onClick={()=>newGame()}>العب مجدداً <span>↻</span></button>:<button className="ludo-roll-button" disabled={!human||rolling||moving||dice!==null} onClick={()=>roll()}>{rolling?"جارٍ الرمي…":"ارمِ النرد"} <span>⚄</span></button>}<small className="ludo-mode-note">{mode==="computer"?"أنت ضد الكمبيوتر":"لعب محلي على جهاز واحد"}</small></div>
+    <div className="ludo-count-picker"><span>اللاعبون</span>{([2,3,4] as const).map(n=><button key={n} className={count===n?"selected":""} onClick={()=>newGame(n)}>{n}</button>)}</div>
+   </aside>
+  </div>
+  {help&&<div className="ludo-help"><button onClick={()=>setHelp(false)}>×</button><b>كيف تلعب؟</b><p>ارمِ النرد ثم اختر قطعة مضيئة. تحتاج إلى ستة للخروج من البيت، والعدد الدقيق للوصول إلى النهاية. أسر قطعة الخصم يمنحك رمية إضافية.</p></div>}
+  {winner!==null&&<div className="ludo-win-overlay"><div><span>🏆</span><small>بطل الجولة</small><h2>{NAMES[winner]}</h2><p>وصلت جميع القطع إلى خط النهاية!</p><button onClick={()=>newGame()}>جولة جديدة</button></div></div>}
+ </section>;
 }
