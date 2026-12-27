@@ -406,3 +406,44 @@
  .arabic-keys{margin-top:6px!important}
  .arabic-keys button{height:36px!important;min-height:36px!important}
 }
+
+
+/* Final mobile keyboard alignment and larger touch targets */
+@media(max-width:760px){
+ .word-experience .arabic-keys{
+  width:100%!important;max-width:520px!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;gap:7px!important;
+  margin:13px auto 5px!important;padding:0 1px!important;
+  direction:rtl!important;
+ }
+ .word-experience .arabic-key-row{
+  width:100%!important;display:flex!important;
+  flex-direction:row!important;direction:rtl!important;
+  justify-content:center!important;align-items:stretch!important;
+  gap:4px!important;margin:0!important;
+ }
+ .word-experience .arabic-key-row:nth-child(2){width:95%!important;margin-inline:auto!important}
+ .word-experience .arabic-keys button{
+  flex:1 1 0!important;width:auto!important;min-width:0!important;
+  max-width:none!important;height:49px!important;min-height:49px!important;
+  padding:2px 0!important;border-radius:9px!important;
+  font-size:clamp(15px,4.2vw,18px)!important;
+  line-height:1!important;font-weight:750!important;
+  display:grid!important;place-items:center!important;
+  -webkit-tap-highlight-color:transparent;
+ }
+ .word-experience .arabic-keys button.key-action{
+  flex:1.45 1 0!important;max-width:none!important;
+  font-size:17px!important;font-weight:800!important;
+ }
+ .word-experience .arabic-keys button.key-action.submit{
+  border-radius:10px!important;
+ }
+}
+@media(max-width:390px){
+ .word-experience .arabic-keys{gap:6px!important}
+ .word-experience .arabic-key-row{gap:3px!important}
+ .word-experience .arabic-keys button{height:47px!important;min-height:47px!important;font-size:16px!important}
+ .word-experience .arabic-keys button.key-action{font-size:16px!important}
+}
