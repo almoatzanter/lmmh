@@ -50,6 +50,50 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
   const [shakeRow, setShakeRow] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Keep the active word-game field reachable when the phone's native keyboard opens.
+  useEffect(() => {
+    const screen = inputRef.current?.closest<HTMLElement>(".game-screen");
+    if (!screen) return;
+
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const syncViewport = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (viewport) {
+          screen.style.setProperty("--word-visual-height", `${viewport.height}px`);
+          screen.style.setProperty("--word-visual-top", `${viewport.offsetTop}px`);
+        }
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && screen.contains(active) &&
+            (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
+          const visibleBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+          const rect = active.getBoundingClientRect();
+          if (rect.bottom > visibleBottom - 18) {
+            screen.scrollBy({ top: rect.bottom - visibleBottom + 28, behavior: "smooth" });
+          } else if (rect.top < (viewport?.offsetTop ?? 0) + 12) {
+            screen.scrollBy({ top: rect.top - (viewport?.offsetTop ?? 0) - 18, behavior: "smooth" });
+          }
+        }
+      });
+    };
+
+    viewport?.addEventListener("resize", syncViewport);
+    viewport?.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+    screen.addEventListener("focusin", syncViewport);
+    syncViewport();
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", syncViewport);
+      viewport?.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+      screen.removeEventListener("focusin", syncViewport);
+      screen.style.removeProperty("--word-visual-height");
+      screen.style.removeProperty("--word-visual-top");
+    };
+  }, []);
+
   const [hintUsed, setHintUsed] = useState(false);
   const [hintText, setHintText] = useState("");
   const [score, setScore] = useState(0);
