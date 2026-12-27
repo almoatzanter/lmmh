@@ -99,39 +99,81 @@
 
 
 
-/* Premium Ludo responsive skin — consolidated rules */
-html:has(.game-screen .ludo-pro),body:has(.game-screen .ludo-pro){width:100%!important;height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
-body:has(.game-screen .ludo-pro),#root:has(.game-screen .ludo-pro){position:static!important;inset:auto!important}
-.game-screen:has(.ludo-pro){position:fixed!important;inset:0!important;z-index:100!important;display:flex!important;flex-direction:column!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important}
-.game-screen:has(.ludo-pro) .game-screen-bar{flex:0 0 auto!important}
-.game-screen:has(.ludo-pro) .game-screen-body{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;display:flex!important;overflow:hidden!important;padding:0!important;margin:0!important}
-.game-screen:has(.ludo-pro) .game-stage{flex:1 1 0!important;min-height:0!important;height:100%!important;max-height:none!important;width:100%!important;overflow:hidden!important;margin:0!important;padding:0!important}
-.ludo-pro{flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important}
-.ludo-pro-top{display:none!important}
-.ludo-pro-layout{direction:rtl!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(250px,300px)!important;gap:clamp(18px,3vw,42px)!important;width:100%!important;max-width:1440px!important;height:100%!important;min-height:0!important;margin:0 auto!important;padding:clamp(12px,2vh,22px) clamp(16px,3vw,44px)!important;align-items:center!important;overflow:hidden!important}
-.ludo-board-area{grid-column:1!important;grid-row:1!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important}
-.ludo-console{grid-column:2!important;grid-row:1!important;width:100%!important;max-width:300px!important;min-width:0!important;justify-self:start!important}
-.ludo-board-shell{width:min(100%,calc(100dvh - 105px))!important;max-width:calc(100dvh - 105px)!important;max-height:calc(100% - 4px)!important;aspect-ratio:1!important}
-.ludo-home-zone:before{background:radial-gradient(circle at 41.67% 41.67%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),radial-gradient(circle at 75% 41.67%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),radial-gradient(circle at 41.67% 75%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),radial-gradient(circle at 75% 75%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),linear-gradient(145deg,#fff8e9,#d9c9ae)!important}
-.ludo-pawn.at-home{transform:none!important}
-.ludo-pawn{transform:translate(calc(var(--stack,0) * 2px),calc(var(--stack,0) * -2px))!important}
-.pawn-sculpture{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 2px #11182766);pointer-events:none}
-.ludo-pawn{color:#9861ed!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
-.ludo-pawn:before,.ludo-pawn:after{display:none!important}
-.ludo-pawn.pawn-violet{color:#9861ed!important}.ludo-pawn.pawn-amber{color:#ed9a32!important}.ludo-pawn.pawn-emerald{color:#27b986!important}.ludo-pawn.pawn-blue{color:#399be8!important}
-.ludo-pawn.ready{filter:drop-shadow(0 0 4px #ffdc79) drop-shadow(0 0 7px #fff)!important}
-.ludo-home-zone span{font-size:clamp(8px,.85vw,12px)!important;letter-spacing:0!important}
-.ludo-dice-stage{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto 1fr!important;align-items:center!important;min-height:160px!important;position:relative!important;overflow:visible!important;perspective:900px}
-.ludo-dice-stage>span{grid-column:1/-1!important;grid-row:1!important;position:relative!important;z-index:2!important;margin:0 0 5px!important}
-.ludo-cube-scene{grid-column:1!important;grid-row:2!important;justify-self:center!important;align-self:center!important;margin:0!important;perspective:700px!important;transform-style:preserve-3d!important}
-.ludo-dice-stage>b{grid-column:2!important;grid-row:2!important;align-self:center!important;justify-self:center!important;margin-inline:14px!important;font-size:34px!important}
-.ludo-cube{transform:rotateX(0deg) rotateY(0deg)!important;transform-style:preserve-3d!important;backface-visibility:visible}
+
+
+/* Ludo final precision pass: pawn home anchors, true die geometry, compact mobile HUD */
+.ludo-home-zone:before{
+ background:
+ radial-gradient(circle at 36.56% 36.56%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 90.32% 36.56%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 36.56% 90.32%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ radial-gradient(circle at 90.32% 90.32%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
+ linear-gradient(145deg,#fff8e9,#d9c9ae)!important;
+}
+.ludo-pawn.at-home{
+ width:76%!important;height:76%!important;max-width:none!important;max-height:none!important;
+ min-width:0!important;min-height:0!important;place-self:center!important;
+ transform:none!important;margin:0!important;
+}
+.ludo-pawn.at-home .pawn-sculpture{width:100%!important;height:100%!important;object-fit:fill!important}
+.ludo-dice-stage{perspective:900px!important}
+.ludo-cube-scene{width:64px!important;height:64px!important;perspective:650px!important;perspective-origin:50% 50%!important;transform-style:preserve-3d!important}
+.ludo-cube{
+ width:54px!important;height:54px!important;transform:rotateX(0deg) rotateY(0deg)!important;
+ transform-style:preserve-3d!important;backface-visibility:visible!important;
+}
+.cube-face{
+ width:54px!important;height:54px!important;inset:0!important;
+ display:grid!important;grid-template:repeat(3,1fr)/repeat(3,1fr)!important;
+ padding:7px!important;backface-visibility:hidden!important;
+}
+.cube-front{transform:translateZ(27px)!important}
+.cube-back{transform:rotateY(180deg) translateZ(27px)!important}
+.cube-right{transform:rotateY(90deg) translateZ(27px)!important}
+.cube-left{transform:rotateY(-90deg) translateZ(27px)!important}
+.cube-top{transform:rotateX(90deg) translateZ(27px)!important}
+.cube-bottom{transform:rotateX(-90deg) translateZ(27px)!important}
 .ludo-dice-stage.has-dice .ludo-cube{transform:rotateX(0deg) rotateY(0deg)!important}
-.cube-face{backface-visibility:visible!important}
-.cube-front{transform:translateZ(35px)!important}.cube-back{transform:rotateY(180deg) translateZ(35px)!important}.cube-right{transform:rotateY(90deg) translateZ(35px)!important}.cube-left{transform:rotateY(-90deg) translateZ(35px)!important}.cube-top{transform:rotateX(90deg) translateZ(35px)!important}.cube-bottom{transform:rotateX(-90deg) translateZ(35px)!important}
-.ludo-dice-stage.rolling .ludo-cube{animation:ludo-cube-correct-face .82s cubic-bezier(.15,.72,.18,1) both!important}
-@keyframes ludo-cube-correct-face{0%{transform:translateY(-8px) rotateX(0) rotateY(0) rotateZ(0) scale(.82)}25%{transform:translateY(-23px) rotateX(170deg) rotateY(190deg) rotateZ(85deg) scale(1.18)}55%{transform:translateY(-10px) rotateX(370deg) rotateY(390deg) rotateZ(175deg) scale(1.12)}80%{transform:translateY(2px) rotateX(560deg) rotateY(550deg) rotateZ(275deg) scale(1.03)}100%{transform:translateY(0) rotateX(720deg) rotateY(720deg) rotateZ(360deg) scale(1)}}
-@media(max-width:900px) and (min-width:681px){.ludo-pro-layout{grid-template-columns:minmax(0,1fr) minmax(220px,260px)!important;gap:14px!important;padding:8px 14px!important}.ludo-board-shell{width:min(100%,calc(100dvh - 100px))!important;max-width:calc(100dvh - 100px)!important}.ludo-console{max-width:260px!important}}
-@media(max-width:680px) and (orientation:landscape){.ludo-pro-layout{grid-template-columns:minmax(0,1fr) minmax(190px,38%)!important;grid-template-rows:1fr!important;gap:8px!important;padding:6px!important}.ludo-board-area{grid-column:1!important;grid-row:1!important}.ludo-console{grid-column:2!important;grid-row:1!important;max-width:none!important;gap:6px!important}.ludo-board-shell{width:min(100%,calc(100dvh - 64px))!important;max-width:calc(100dvh - 64px)!important;padding:6px!important}.ludo-dice-stage{min-height:90px!important;padding:7px!important}.ludo-cube-scene{transform:scale(.72)!important;transform-origin:center!important}.ludo-dice-stage>b{font-size:20px!important}.ludo-action-card{padding:8px!important}.ludo-roll-button{min-height:36px!important}.ludo-player-list{gap:4px!important}.ludo-player-card{padding:5px!important}.ludo-count-picker{gap:4px!important}}
-@media(max-width:680px) and (orientation:portrait){.ludo-pro-layout{display:flex!important;flex-direction:column!important;gap:7px!important;padding:6px!important;justify-content:flex-start!important}.ludo-board-area{flex:0 0 auto!important;width:100%!important;height:auto!important}.ludo-board-shell{width:min(calc(100vw - 18px),calc(100dvh - 280px))!important;max-width:calc(100vw - 18px)!important;padding:6px!important}.ludo-console{flex:1 1 auto!important;width:min(100%,520px)!important;max-width:520px!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.ludo-player-list,.ludo-count-picker{grid-column:1/-1!important}.ludo-dice-stage{min-height:76px!important;padding:6px 9px!important}.ludo-action-card{padding:8px!important}.ludo-roll-button{min-height:36px!important}}
+.ludo-dice-stage.rolling .ludo-cube{animation:ludo-final-dice-roll .82s cubic-bezier(.15,.72,.18,1) both!important}
+@keyframes ludo-final-dice-roll{
+ 0%{transform:translateY(-7px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(.8)}
+ 24%{transform:translateY(-18px) rotateX(155deg) rotateY(205deg) rotateZ(72deg) scale(1.16)}
+ 52%{transform:translateY(-8px) rotateX(345deg) rotateY(390deg) rotateZ(170deg) scale(1.12)}
+ 78%{transform:translateY(1px) rotateX(535deg) rotateY(555deg) rotateZ(270deg) scale(1.03)}
+ 100%{transform:translateY(0) rotateX(720deg) rotateY(720deg) rotateZ(360deg) scale(1)}
+}
+@media(max-width:680px){
+ .ludo-pro-layout{justify-content:flex-start!important;gap:5px!important;padding:5px 7px!important}
+ .ludo-board-shell{width:min(calc(100vw - 18px),calc(100dvh - 300px))!important;max-width:calc(100vw - 18px)!important;padding:5px!important}
+ .ludo-console{display:flex!important;flex-direction:column!important;gap:5px!important;width:100%!important;max-width:520px!important}
+ .ludo-player-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+ .ludo-player-card{min-height:36px!important;padding:4px 7px!important;gap:6px!important;border-radius:8px!important}
+ .ludo-player-card>i{width:8px!important;height:8px!important}
+ .ludo-player-card b{font-size:8px!important}.ludo-player-card small{font-size:7px!important}
+ .ludo-player-card strong{font-size:12px!important}
+ .ludo-dice-stage{
+  min-height:62px!important;height:62px!important;padding:4px 9px!important;
+  grid-template-columns:54px minmax(0,1fr) 22px!important;grid-template-rows:1fr!important;
+  border-radius:10px!important;
+ }
+ .ludo-dice-stage>span{grid-column:2!important;grid-row:1!important;align-self:center!important;font-size:8px!important;margin:0!important}
+ .ludo-cube-scene{grid-column:1!important;grid-row:1!important;width:46px!important;height:46px!important;transform:scale(.72)!important;transform-origin:center!important;margin:0!important}
+ .ludo-cube{width:54px!important;height:54px!important}
+ .cube-face{width:54px!important;height:54px!important}
+ .ludo-dice-stage>b{grid-column:3!important;grid-row:1!important;align-self:center!important;margin:0!important;font-size:15px!important}
+ .ludo-action-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:6px!important;padding:6px 8px!important;border-radius:10px!important}
+ .ludo-action-message{min-height:0!important;margin:0!important;gap:2px!important}
+ .ludo-action-message small{font-size:7px!important}
+ .ludo-action-message b{font-size:8px!important;line-height:1.35!important}
+ .ludo-roll-button{width:auto!important;min-width:104px!important;min-height:36px!important;padding:5px 8px!important;font-size:9px!important}
+ .ludo-mode-note,.ludo-count-picker{display:none!important}
+}
+@media(max-width:680px) and (max-height:760px){
+ .ludo-pro-layout{gap:3px!important;padding:3px 6px!important}
+ .ludo-board-shell{width:min(calc(100vw - 18px),calc(100dvh - 285px))!important}
+ .ludo-player-card{min-height:32px!important}
+ .ludo-dice-stage{height:54px!important;min-height:54px!important}
+ .ludo-action-card{padding:4px 7px!important}
+ .ludo-roll-button{min-height:32px!important}
+}
 @media(prefers-reduced-motion:reduce){.ludo-dice-stage.rolling .ludo-cube{animation:none!important}}
