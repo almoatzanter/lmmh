@@ -82,13 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "لمّة | وقت اللعب يجمعنا" },
       {
         name: "description",
-        content: "خمس ألعاب عربية خفيفة، مع أصحابك أو ضد الكمبيوتر، حتى بدون إنترنت.",
+        content: "ثماني ألعاب عربية خفيفة، مع أصحابك أو ضد الكمبيوتر، حتى بدون إنترنت.",
       },
       { name: "theme-color", content: "#eee5fb" },
       { property: "og:title", content: "لمّة | وقت اللعب يجمعنا" },
       {
         property: "og:description",
-        content: "خمس ألعاب عربية خفيفة، مع أصحابك أو ضد الكمبيوتر، حتى بدون إنترنت.",
+        content: "ثماني ألعاب عربية خفيفة، مع أصحابك أو ضد الكمبيوتر، حتى بدون إنترنت.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
