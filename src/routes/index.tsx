@@ -53,7 +53,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "خمس ألعاب عربية خفيفة وممتعة. تحدّ الكمبيوتر أو العب مع أصحابك على نفس الجهاز، حتى بدون إنترنت.",
+          "ثماني ألعاب عربية خفيفة وممتعة. تحدّ الكمبيوتر أو العب مع أصحابك على نفس الجهاز، حتى بدون إنترنت.",
       },
       { property: "og:title", content: "لمّة | وقت اللعب يجمعنا" },
       {
@@ -243,7 +243,7 @@ function Home() {
             }}
           >
             <LayoutGrid size={20} />
-            كل الألعاب<span>٥</span>
+            كل الألعاب<span>{arabic(games.length)}</span>
           </button>
           <button
             className={view === "favorites" ? "nav-item selected" : "nav-item"}
@@ -316,7 +316,7 @@ function Home() {
               <p>
                 خذ لك بريك، اختر لعبتك، وتحدّ نفسك أو أصحابك.
                 <br />
-                خمس ألعاب حلوة… بدون نت، وبدون تعقيد!
+                ثماني ألعاب حلوة… بدون نت، وبدون تعقيد!
               </p>
               <button
                 className="dark-button"
@@ -469,6 +469,7 @@ function Home() {
                         ١–٢ لاعبين
                       </span>
                       <span>◷ {g.time}</span>
+                      <span className="played-count">🎮 {arabic(progress.starts[g.id as keyof typeof progress.starts] ?? 0)} جولة</span>
                       <span>
                         <WifiOff size={13} />
                         بدون نت
