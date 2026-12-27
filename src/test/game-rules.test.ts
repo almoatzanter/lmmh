@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";\nimport { bestTankAim } from "../games/tank/rules";
+import { describe, it, expect } from "vitest";\nimport { bestTankAim } from "../games/tank/rules";\nimport { chooseComputerMove, getPlayableSides } from "../games/domino/rules";
 import {
   gradeWord,
   WORDS,
@@ -11,6 +11,27 @@ import {
   keyboardMarks,
   poolGuide,
 } from "../lib/game-rules";
+describe("Domino computer strategy", () => {
+  it("chooses a legal move and preserves the source hand", () => {
+    const hand = [
+      { id: 1, a: 6, b: 6 },
+      { id: 2, a: 6, b: 2 },
+      { id: 3, a: 2, b: 1 },
+      { id: 4, a: 4, b: 3 },
+    ];
+    const original = hand.map((tile) => ({ ...tile }));
+    const ends = { left: 6, right: 2 };
+    const move = chooseComputerMove(hand, ends);
+    expect(move).not.toBeNull();
+    expect(getPlayableSides(move!.tile, ends)).toContain(move!.side);
+    expect(hand).toEqual(original);
+  });
+
+  it("returns no move when the hand cannot connect to either end", () => {
+    expect(chooseComputerMove([{ id: 1, a: 4, b: 5 }], { left: 1, right: 2 })).toBeNull();
+  });
+});
+
 describe("Game rules", () => {
   it("offers valid unique Arabic answers for either five or six letters", () => {
     for (const length of [5, 6] as const) {
