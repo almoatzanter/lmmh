@@ -11,6 +11,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function RacingGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const gameRef = useRef({ lane: 1, obstacles: [] as Obstacle[], particles: [] as Particle[], score: 0, speed: 330, lives: 3, frame: 0, spawn: 0, nitro: 100, nitroOn: false, shake: 0, flash: 0, road: 0, lastHit: 0 });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
@@ -147,13 +148,13 @@ export function RacingGame() {
       <div className="racing-stat"><span>الطاقة</span><b className="racing-hearts">{shownLives || "—"}</b><Heart size={15}/></div>
     </div>
     <div className="racing-stage racing-stage-premium">
-      <canvas ref={canvasRef} width={W} height={H} aria-label="لعبة سباق سيارات ليلية"/>
+      <canvas ref={canvasRef} width={W} height={H} aria-label="لعبة سباق سيارات ليلية" onPointerDown={(e) => { swipeStart.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={(e) => { const start = swipeStart.current; swipeStart.current = null; if (!start || statusRef.current !== "playing") return; const dx = e.clientX - start.x; const dy = e.clientY - start.y; if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.15) move(dx > 0 ? 1 : -1); }} onPointerCancel={() => { swipeStart.current = null; }}/>
       {status==="ready"&&<div className="racing-overlay racing-overlay-premium"><div className="racing-kicker">LMMH ARCADE • ORIGINAL GAME</div><div className="racing-emblem">🏎️</div><h3>ليلة السرعة</h3><p>انطلق في شوارع المدينة. تفادَ المنافسين، فعّل النيترو، واكتب رقمك القياسي.</p><button onClick={start}><Play size={17} fill="currentColor"/> ابدأ السباق</button><small>← → للتحكم · SHIFT للنيترو</small></div>}
       {status==="paused"&&<div className="racing-overlay racing-overlay-premium"><div className="racing-emblem">Ⅱ</div><h3>توقف مؤقت</h3><p>سيارتك بانتظارك.</p><button onClick={()=>setStatus("playing")}><Play size={17}/> متابعة السباق</button></div>}
       {status==="over"&&<div className="racing-overlay racing-overlay-premium"><div className="racing-emblem">🏆</div><h3>انتهى السباق</h3><p>حققت {score.toLocaleString("ar")} نقطة</p><button onClick={start}><RotateCcw size={17}/> جولة جديدة</button></div>}
     </div>
     <div className="racing-nitro"><div><Zap size={16}/><span>نيترو</span><b>{Math.round(nitro)}%</b></div><div className="racing-nitro-track"><i style={{width:`${nitro}%`}}/></div><button className={status==="playing"?"":"is-disabled"} onPointerDown={()=>toggleNitro(true)} onPointerUp={()=>toggleNitro(false)} onPointerLeave={()=>toggleNitro(false)} onPointerCancel={()=>toggleNitro(false)} disabled={status!=="playing"}>اضغط للتيربو <Zap size={15}/></button></div>
-    <div className="racing-controls racing-controls-premium"><button aria-label="يسار" onPointerDown={()=>move(-1)}>‹</button><span>اسحب أو استخدم الأسهم للتوجيه</span><button aria-label="يمين" onPointerDown={()=>move(1)}>›</button></div>
+    <div className="racing-controls racing-controls-premium"><button aria-label="يسار" onPointerDown={()=>move(-1)}>‹</button><span>اسحب يميناً ويساراً أو استخدم الأسهم</span><button aria-label="يمين" onPointerDown={()=>move(1)}>›</button></div>
     <div className="racing-actions racing-actions-premium"><span>🏁 تحدّث مع كل جولة</span><button disabled={status==="ready"||status==="over"} onClick={()=>setStatus(status==="paused"?"playing":"paused")}>{status==="paused"?<Play size={15}/>:<Pause size={15}/>} {status==="paused"?"متابعة":"إيقاف"}</button><button onClick={start}><RotateCcw size={15}/> إعادة</button></div>
   </section>;
 }
