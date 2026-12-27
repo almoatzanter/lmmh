@@ -9,9 +9,9 @@ const TRACK:Point[]=[
 const LANES:Point[][]=[Array.from({length:5},(_,i)=>({r:7,c:1+i})),Array.from({length:5},(_,i)=>({r:1+i,c:7})),Array.from({length:5},(_,i)=>({r:7,c:13-i})),Array.from({length:5},(_,i)=>({r:13-i,c:7}))];
 const HOME:Point[][]=[
 [{r:2,c:2},{r:2,c:4},{r:4,c:2},{r:4,c:4}],
-[{r:2,c:10},{r:2,c:12},{r:4,c:10},{r:4,c:12}],
-[{r:10,c:10},{r:10,c:12},{r:12,c:10},{r:12,c:12}],
-[{r:10,c:2},{r:10,c:4},{r:12,c:2},{r:12,c:4}]
+[{r:2,c:11},{r:2,c:13},{r:4,c:11},{r:4,c:13}],
+[{r:11,c:11},{r:11,c:13},{r:13,c:11},{r:13,c:13}],
+[{r:11,c:2},{r:11,c:4},{r:13,c:2},{r:13,c:4}]
 ];
 const COLORS=["violet","amber","emerald","blue"] as const;
 const NAMES=["البنفسجي","الذهبي","الأخضر","الأزرق"];
