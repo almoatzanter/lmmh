@@ -402,7 +402,7 @@ function Home() {
                 </div>;
               })}
             </div>
-            <p className="progress-footnote">جرّبت {arabic(summary.explored)} من ٥ ألعاب · العدّ للجولات التي تبدأها، وليس للفوز أو النتائج.</p>
+            <p className="progress-footnote">جرّبت {arabic(summary.explored)} من {arabic(games.length)} ألعاب · العدّ للجولات التي تبدأها، وليس للفوز أو النتائج.</p>
           </section>
           <section id="games" className="games-section">
             <div className="section-heading">
@@ -436,7 +436,7 @@ function Home() {
                     onClick={() => setCategory(c)}
                   >
                     {["▦", "✧", "⚄", "◎", "ϟ"][i]} {c}
-                    {c === "الكل" && <small>٥</small>}
+                    {c === "الكل" && <small>{arabic(games.length)}</small>}
                   </button>
                 ))}
               </div>
@@ -704,7 +704,7 @@ function Home() {
           <DialogTitle>أهلاً بك في لمّة ✦</DialogTitle>
           <DialogDescription>ألعاب خفيفة تجمعنا، أينما كنا.</DialogDescription>
           <p>
-            ٥ ألعاب عربية مجانية، ضد الكمبيوتر أو مع شخص على نفس الجهاز. لا تحتاج حساباً ولا ترسل
+            ٨ ألعاب عربية مجانية، ضد الكمبيوتر أو مع شخص على نفس الجهاز. لا تحتاج حساباً ولا ترسل
             بيانات اللاعبين إلى أي خدمة.
           </p>
           <p>
