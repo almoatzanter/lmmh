@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
-import { tankTrajectory } from "./rules";
+import { bestTankAim, tankTrajectory } from "./rules";
 import type { Mode } from "../types";
 
 type Point = { x: number; y: number };
@@ -17,7 +17,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export function TankGame({ mode }: { mode: Mode }) {
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useState(0);\n  const [difficulty, setDifficulty] = useState<"easy" | "normal" | "hard">("normal");
   const [health, setHealth] = useState<[number, number]>([INITIAL_HP, INITIAL_HP]);
   const [aims, setAims] = useState<[Aim, Aim]>([
     { angle: 45, power: 50 },
@@ -165,12 +165,10 @@ export function TankGame({ mode }: { mode: Mode }) {
   useEffect(() => {
     if (!isAiTurn || busy || over) return;
 
-    const aiAngle = 45;
-    const aiPower = clamp(
-      Math.round(Math.sqrt(640 * 140) / 7 + (Math.random() - 0.5) * 10),
-      15,
-      100,
-    );
+    const target = bestTankAim(1);
+    const spread = difficulty === "easy" ? { angle: 7, power: 12 } : difficulty === "hard" ? { angle: 1, power: 2 } : { angle: 3, power: 5 };
+    const aiAngle = clamp(Math.round(target.angle + (Math.random() - 0.5) * spread.angle * 2), 10, 80);
+    const aiPower = clamp(Math.round(target.power + (Math.random() - 0.5) * spread.power * 2), 15, 100);
 
     setMessage("الكمبيوتر يضبط زاوية الإطلاق…");
     setAims((prev) => [prev[0], { angle: aiAngle, power: aiPower }]);
@@ -185,7 +183,7 @@ export function TankGame({ mode }: { mode: Mode }) {
         aiTimer.current = null;
       }
     };
-  }, [busy, fire, isAiTurn, over]);
+  }, [busy, difficulty, fire, isAiTurn, over]);
 
   const trailPoints = useMemo(
     () => trail.map((p) => `${p.x},${p.y}`).join(" "),
@@ -201,6 +199,14 @@ export function TankGame({ mode }: { mode: Mode }) {
 
   return (
     <div>
+      <div className="tank-difficulty" role="group" aria-label="مستوى صعوبة الكمبيوتر">
+        <span>مستوى الكمبيوتر</span>
+        {([{ value: "easy", label: "سهل" }, { value: "normal", label: "متوسط" }, { value: "hard", label: "صعب" }] as const).map((item) => (
+          <button key={item.value} type="button" aria-pressed={difficulty === item.value} disabled={busy || over} onClick={() => setDifficulty(item.value)}>
+            {item.label}
+          </button>
+        ))}
+      </div>
       <div className="score-row">
         <span className={turn === 0 && !over ? "active-player" : ""}>
           <span className="tank-hud-meta">
