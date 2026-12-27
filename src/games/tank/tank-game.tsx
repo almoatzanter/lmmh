@@ -17,7 +17,8 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export function TankGame({ mode }: { mode: Mode }) {
-  const [turn, setTurn] = useState(0);\n  const [difficulty, setDifficulty] = useState<"easy" | "normal" | "hard">("normal");
+  const [turn, setTurn] = useState(0);
+  const [difficulty, setDifficulty] = useState<"easy" | "normal" | "hard">("normal");
   const [health, setHealth] = useState<[number, number]>([INITIAL_HP, INITIAL_HP]);
   const [aims, setAims] = useState<[Aim, Aim]>([
     { angle: 45, power: 50 },
