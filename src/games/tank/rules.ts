@@ -9,3 +9,23 @@ export function tankTrajectory(angle: number, power: number, player: number) {
   }
   return points;
 }
+
+
+export type TankAim = { angle: number; power: number; distance: number };
+
+/** Search the actual projectile model for the closest landing point to the opponent. */
+export function bestTankAim(player: 0 | 1): TankAim {
+  const targetX = player === 0 ? 720 : 80;
+  let best: TankAim = { angle: 45, power: 43, distance: Number.POSITIVE_INFINITY };
+
+  for (let angle = 10; angle <= 80; angle += 1) {
+    for (let power = 15; power <= 100; power += 1) {
+      const path = tankTrajectory(angle, power, player);
+      const landing = path[path.length - 1];
+      if (!landing) continue;
+      const distance = Math.hypot(landing.x - targetX, landing.y - 335);
+      if (distance < best.distance) best = { angle, power, distance };
+    }
+  }
+  return best;
+}
