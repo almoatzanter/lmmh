@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";\nimport { bestTankAim } from "../games/tank/rules";
 import {
   gradeWord,
   WORDS,
@@ -74,6 +74,16 @@ describe("Game rules", () => {
   it("upgrades increase property rent", () => {
     expect(rent(100, 0)).toBe(20);
     expect(rent(100, 2)).toBe(56);
+  });
+  it("finds a high-accuracy tank shot using the real projectile trajectory", () => {
+    for (const player of [0, 1] as const) {
+      const aim = bestTankAim(player);
+      expect(aim.angle).toBeGreaterThanOrEqual(10);
+      expect(aim.angle).toBeLessThanOrEqual(80);
+      expect(aim.power).toBeGreaterThanOrEqual(15);
+      expect(aim.power).toBeLessThanOrEqual(100);
+      expect(aim.distance).toBeLessThan(10);
+    }
   });
   it("mirrors tank shots for local opponents", () => {
     const a = tankTrajectory(45, 43, 0),
