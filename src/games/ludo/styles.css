@@ -194,3 +194,91 @@
 /* Dice result is rendered as a <b> element by the game component. */
 .ludo-dice-stage>b{grid-column:2;grid-row:1/3;align-self:center;color:#f4cb75;font-size:36px;font-weight:1000;text-shadow:0 3px 12px #e9b85a55}
 @media(max-width:680px){.ludo-dice-stage>b{grid-column:3;grid-row:1;font-size:17px}}
+
+
+/* Final fit-and-finish: full viewport, sculpted pawns, genuinely visible cube depth */
+.game-screen:has(.ludo-pro){
+ position:fixed!important;inset:0!important;z-index:80!important;
+ display:flex!important;flex-direction:column!important;
+ width:100vw!important;height:100dvh!important;max-height:100dvh!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+}
+.game-screen:has(.ludo-pro) .game-screen-bar{flex:0 0 auto!important}
+.game-screen:has(.ludo-pro) .game-screen-body{
+ flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;
+ display:flex!important;overflow:hidden!important;padding:0!important;margin:0!important;
+}
+.game-screen:has(.ludo-pro) .game-stage{
+ flex:1 1 0!important;min-height:0!important;height:100%!important;max-height:none!important;
+ width:100%!important;overflow:hidden!important;margin:0!important;padding:0!important;
+}
+.ludo-pro{flex:1 1 0!important;height:100%!important;min-height:0!important;max-height:none!important}
+.ludo-pro-layout{width:100%!important;max-width:none!important}
+.ludo-board-shell{width:min( min(100%, calc(100dvh - 135px)), 76dvh)!important;max-width:76dvh!important}
+.ludo-pawn{
+ --pawn-light:#e5caff;--pawn-mid:#9659ed;--pawn-dark:#482184;
+ width:76%!important;height:88%!important;max-width:36px!important;max-height:42px!important;
+ min-width:10px!important;min-height:12px!important;
+ position:relative;overflow:visible;border:0!important;border-radius:48% 48% 38% 38%!important;
+ background:linear-gradient(90deg,var(--pawn-dark),var(--pawn-mid) 28%,var(--pawn-light) 48%,var(--pawn-mid) 72%,var(--pawn-dark))!important;
+ box-shadow:0 5px 5px #0008,inset 0 -3px 3px #0005!important;
+ color:transparent!important;font-size:0!important;text-shadow:none!important;
+ transform:translate(calc((var(--stack,0) - 1) * 4px),calc((var(--stack,0) - 1) * -4px))!important;
+}
+.ludo-pawn:before{
+ content:"";position:absolute;z-index:2;left:50%;top:-9%;width:61%;aspect-ratio:1;
+ transform:translateX(-50%);
+ border:1px solid #ffffffa8;border-radius:50%;
+ background:radial-gradient(circle at 30% 23%,#fff 0 5%,var(--pawn-light) 18%,var(--pawn-mid) 65%,var(--pawn-dark) 100%);
+ box-shadow:0 2px 4px #0006,inset 0 2px 2px #ffffffa8,inset 0 -2px 3px #0005;
+}
+.ludo-pawn:after{
+ content:"";position:absolute;left:50%;bottom:-3%;width:112%;height:24%;
+ transform:translateX(-50%);border-radius:50%;
+ background:linear-gradient(90deg,var(--pawn-dark),var(--pawn-mid) 30%,var(--pawn-light) 50%,var(--pawn-mid) 72%,var(--pawn-dark));
+ box-shadow:0 3px 4px #0007,inset 0 1px 2px #ffffff9c;
+}
+.ludo-pawn .pawn-head,.ludo-pawn .pawn-neck{display:none}
+.pawn-violet{--pawn-light:#e3ceff;--pawn-mid:#985bed;--pawn-dark:#482184}
+.pawn-amber{--pawn-light:#ffe2b0;--pawn-mid:#ee9b32;--pawn-dark:#87430d}
+.pawn-emerald{--pawn-light:#c1ffe7;--pawn-mid:#27b986;--pawn-dark:#075c42}
+.pawn-blue{--pawn-light:#d0edff;--pawn-mid:#399be8;--pawn-dark:#164e87}
+.ludo-pawn.ready{filter:brightness(1.12);box-shadow:0 0 0 2px #fff,0 0 0 5px #f4cb69,0 8px 12px #0009!important}
+.ludo-cube-scene{perspective:420px!important;perspective-origin:50% 50%!important;transform-style:preserve-3d!important}
+.ludo-cube{
+ width:70px!important;height:70px!important;transform-style:preserve-3d!important;
+ transform:rotateX(-27deg) rotateY(-34deg)!important;
+ filter:drop-shadow(9px 13px 7px #030914a8)!important;
+}
+.cube-face{
+ position:absolute!important;inset:0!important;width:70px!important;height:70px!important;
+ backface-visibility:visible!important;border:1px solid #c9b99f!important;
+ border-radius:10px!important;
+ background:linear-gradient(145deg,#fffef8 0%,#eee3d1 72%,#d4c1a5 100%)!important;
+ box-shadow:inset 2px 2px 5px #fff,inset -3px -4px 8px #806b4c55,0 0 1px #6e593c!important;
+}
+.cube-face i{width:9px!important;height:9px!important;background:radial-gradient(circle at 30% 25%,#536078,#172238 75%)!important;box-shadow:inset 0 1px 2px #0008,0 1px 1px #fff9!important}
+.cube-front{transform:translateZ(35px)!important}
+.cube-back{transform:rotateY(180deg) translateZ(35px)!important}
+.cube-right{transform:rotateY(90deg) translateZ(35px)!important}
+.cube-left{transform:rotateY(-90deg) translateZ(35px)!important}
+.cube-top{transform:rotateX(90deg) translateZ(35px)!important}
+.cube-bottom{transform:rotateX(-90deg) translateZ(35px)!important}
+.ludo-dice-stage.rolling .ludo-cube{animation:ludo-cube-true3d .85s cubic-bezier(.15,.75,.18,1) both!important}
+@keyframes ludo-cube-true3d{
+ 0%{transform:translateY(-12px) rotateX(-27deg) rotateY(-34deg) rotateZ(0) scale(.75)}
+ 28%{transform:translateY(-24px) rotateX(210deg) rotateY(250deg) rotateZ(95deg) scale(1.22)}
+ 58%{transform:translateY(-9px) rotateX(420deg) rotateY(475deg) rotateZ(205deg) scale(1.12)}
+ 82%{transform:translateY(2px) rotateX(610deg) rotateY(650deg) rotateZ(300deg) scale(1.03)}
+ 100%{transform:translateY(0) rotateX(693deg) rotateY(686deg) rotateZ(360deg) scale(1)}
+}
+@media(max-width:680px){
+ .ludo-board-shell{width:min(calc(100vw - 16px),calc(100dvh - 220px))!important;max-width:calc(100vw - 16px)!important}
+ .ludo-cube-scene{width:48px!important;height:48px!important;perspective:380px!important}
+ .ludo-cube{width:62px!important;height:62px!important}
+ .cube-face{width:62px!important;height:62px!important}
+ .cube-front{transform:translateZ(31px)!important}.cube-back{transform:rotateY(180deg) translateZ(31px)!important}
+ .cube-right{transform:rotateY(90deg) translateZ(31px)!important}.cube-left{transform:rotateY(-90deg) translateZ(31px)!important}
+ .cube-top{transform:rotateX(90deg) translateZ(31px)!important}.cube-bottom{transform:rotateX(-90deg) translateZ(31px)!important}
+}
+@media(prefers-reduced-motion:reduce){.ludo-dice-stage.rolling .ludo-cube{animation:none!important}}
