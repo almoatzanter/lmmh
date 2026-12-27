@@ -138,7 +138,19 @@ export function chooseComputerMove(
   for (const tile of hand) {
     const sides = getPlayableSides(tile, ends);
     for (const side of sides) {
-      const score = tilePips(tile) + (isDoubleTile(tile) ? 2 : 0);
+      const placed = placeTile(tile, side, ends);
+      if (!placed) continue;
+
+      const remaining = hand.filter((candidate) => candidate.id !== tile.id);
+      const futureMoves = remaining.filter(
+        (candidate) => getPlayableSides(candidate, placed.nextEnds).length > 0,
+      ).length;
+      const pipPressure = tilePips(tile);
+      const doubleBonus = isDoubleTile(tile) ? 3 : 0;
+      const flexibilityBonus = sides.length > 1 ? 1 : 0;
+
+      // Shed high-value tiles, but avoid leaving the computer with a dead hand.
+      const score = pipPressure * 1.4 + doubleBonus + futureMoves * 2 + flexibilityBonus;
       if (!best || score > best.score) {
         best = { tile, side, score };
       }
