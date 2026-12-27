@@ -447,3 +447,15 @@
  .word-experience .arabic-keys button{height:47px!important;min-height:47px!important;font-size:16px!important}
  .word-experience .arabic-keys button.key-action{font-size:16px!important}
 }
+
+
+/* Keep the Arabic key sequence in its authored order; prevent RTL flex mirroring. */
+@media(max-width:760px){
+ .word-experience .arabic-keys{
+  direction:ltr!important;
+ }
+ .word-experience .arabic-key-row{
+  direction:ltr!important;
+  flex-direction:row!important;
+ }
+}
