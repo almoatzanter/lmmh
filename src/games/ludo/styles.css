@@ -29,7 +29,7 @@
 .ludo-square.start-blue{background:linear-gradient(145deg,#86c8f4,#3e83c6);box-shadow:inset 0 0 0 2px #fff9}
 .ludo-safe-star{font-size:clamp(8px,1.25vw,16px);color:#bd902c;text-shadow:0 1px #fff;filter:drop-shadow(0 1px 1px #9b762444)}
 .ludo-start-dot{width:26%;height:26%;border-radius:50%;background:#ffffffc9;box-shadow:0 1px 4px #39251c35}
-.ludo-home-zone{position:absolute;z-index:0;width:40%;height:40%;display:grid;place-items:center;border:3px solid #fff;border-radius:10px;box-shadow:0 5px 13px #30201925,inset 0 0 0 1px #ffffff50}
+.ludo-home-zone{position:absolute;z-index:2;width:40%;height:40%;display:grid;place-items:center;border:3px solid #fff;border-radius:10px;box-shadow:0 5px 13px #30201925,inset 0 0 0 1px #ffffff50}
 .ludo-home-zone:before{content:"";position:absolute;inset:19%;border-radius:12px;background:linear-gradient(145deg,#fff,#f2ece3);box-shadow:inset 0 4px 10px #392b1d25,0 2px 4px #392b1d20}
 .ludo-home-zone span{position:relative;z-index:1;align-self:start;margin-top:5%;font-size:clamp(6px,.72vw,10px);font-weight:1000;letter-spacing:.12em;color:#ffffff9c}
 .zone-violet{top:0;left:0;background:linear-gradient(145deg,#a987e3,#7044b9)}
