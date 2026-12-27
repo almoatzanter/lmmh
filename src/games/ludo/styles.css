@@ -367,3 +367,106 @@
 .ludo-new:hover { background:var(--muted); transform:translateY(-1px); }
 @media(max-width:520px) { .ludo-board-frame { padding:6px; border-radius:19px; } .ludo-board-classic { border-width:3px; border-radius:12px; } .ludo-base { border-width:2px; } }
 @media(prefers-reduced-motion:reduce) { .ludo-cell,.ludo-piece,.ludo-roll,.ludo-new { transition:none; } }
+
+
+/* One-screen play controls and a visible 3D rolling die */
+.ludo-board-frame {
+  width: min(100%, calc(100dvh - 305px));
+  max-width: 660px;
+  margin: 8px auto 0;
+}
+.ludo-turn-panel {
+  position: relative;
+  z-index: 12;
+  max-width: 660px;
+  margin: 8px auto 10px;
+  min-height: 68px;
+  padding: 10px 12px;
+}
+.ludo-roll {
+  min-width: 142px;
+  min-height: 46px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ludo-dice {
+  width: 22%;
+  height: 22%;
+  gap: 4px;
+  perspective: 600px;
+}
+.ludo-dice > span {
+  color: #66583f;
+  font-size: clamp(7px, 1.05vw, 11px);
+  font-weight: 900;
+  text-shadow: 0 1px #fff;
+}
+.ludo-die-cube {
+  --die-size: clamp(27px, 6.5vw, 48px);
+  position: relative;
+  width: var(--die-size);
+  height: var(--die-size);
+  transform-style: preserve-3d;
+  transform: rotateX(-12deg) rotateY(-18deg);
+  filter: drop-shadow(0 5px 4px #39271940);
+}
+.die-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e5d9c7;
+  border-radius: 9px;
+  color: #4b3765;
+  background: linear-gradient(145deg, #fff 0%, #fffdf8 52%, #eee4d5 100%);
+  box-shadow: inset 0 2px 3px #fff, inset 0 -2px 4px #8c755022;
+  font-size: calc(var(--die-size) * .66);
+  line-height: 1;
+  font-style: normal;
+  backface-visibility: hidden;
+}
+.die-front { transform: translateZ(calc(var(--die-size) / 2)); }
+.die-back { transform: rotateY(180deg) translateZ(calc(var(--die-size) / 2)); }
+.die-right { transform: rotateY(90deg) translateZ(calc(var(--die-size) / 2)); }
+.die-left { transform: rotateY(-90deg) translateZ(calc(var(--die-size) / 2)); }
+.die-top { transform: rotateX(90deg) translateZ(calc(var(--die-size) / 2)); }
+.die-bottom { transform: rotateX(-90deg) translateZ(calc(var(--die-size) / 2)); }
+.ludo-dice.is-rolling .ludo-die-cube {
+  animation: ludo-dice-tumble .52s cubic-bezier(.2,.72,.2,1) both;
+}
+@keyframes ludo-dice-tumble {
+  0% { transform: rotateX(-12deg) rotateY(-18deg) scale(.78); }
+  35% { transform: rotateX(250deg) rotateY(210deg) rotateZ(100deg) scale(1.2); }
+  70% { transform: rotateX(520deg) rotateY(430deg) rotateZ(220deg) scale(1.08); }
+  100% { transform: rotateX(720deg) rotateY(702deg) rotateZ(360deg) scale(1); }
+}
+/* Each path step lands with a short, tactile bounce instead of popping in. */
+.ludo-piece {
+  animation: ludo-piece-land .13s cubic-bezier(.2,.8,.25,1) both;
+}
+@keyframes ludo-piece-land {
+  0% { opacity: .55; transform: translate(-50%,-50%) scale(.68); }
+  72% { opacity: 1; transform: translate(-50%,-58%) scale(1.13); }
+  100% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+}
+.ludo-piece.piece-ready { animation: ludo-pulse 1s ease-in-out infinite; }
+@media (max-height: 760px) {
+  .ludo-board-frame { width: min(100%, calc(100dvh - 275px)); }
+  .ludo-players { margin-bottom: 6px; }
+  .ludo-turn-panel { min-height: 58px; margin: 5px auto 7px; }
+  .ludo-turn-copy p { font-size: 11px; }
+}
+@media (max-width: 520px) {
+  .ludo-board-frame { width: min(100%, calc(100dvh - 315px)); }
+  .ludo-turn-panel { flex-direction: row; align-items: center; gap: 8px; padding: 8px; }
+  .ludo-turn-copy p { font-size: 10px; line-height: 1.35; }
+  .ludo-roll { width: auto; min-width: 112px; min-height: 42px; padding: 9px 10px; font-size: 12px; }
+  .ludo-dice { width: 24%; height: 24%; }
+  .ludo-die-cube { --die-size: clamp(25px, 8vw, 38px); }
+  .die-face { border-radius: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ludo-dice.is-rolling .ludo-die-cube,
+  .ludo-piece,
+  .ludo-piece.piece-ready { animation: none !important; }
+}
