@@ -761,3 +761,6 @@ input[type='text']:focus {
 .billiard-clash-host .game-canvas-wrap{min-height:0}
 .billiard-clash-host #table-canvas{touch-action:none}
 @media(max-width:640px){.billiard-clash-host .game-screen{height:calc(100dvh - 150px);min-height:480px}.billiard-clash-host .game-hud{padding:.55rem .65rem}.billiard-clash-host .hud-player{min-width:0;padding:.3rem .45rem}.billiard-clash-host .hud-name{font-size:.78rem}.billiard-clash-host .hud-turn-indicator{font-size:.68rem}.billiard-clash-host .eyebrow{font-size:.58rem}.billiard-clash-host .hud-power{gap:.35rem}}
+
+.billiard-clash-host .option-card--selected{border-color:var(--brass-bright);background:linear-gradient(145deg,rgba(201,162,75,.2),var(--bg-panel-raised));box-shadow:inset 0 0 0 1px rgba(227,194,115,.4),0 8px 22px rgba(201,162,75,.12)}
+.billiard-clash-host .menu-panel h2{color:var(--text-primary)}
