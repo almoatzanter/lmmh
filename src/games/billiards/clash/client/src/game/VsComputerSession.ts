@@ -4,6 +4,13 @@ import { LocalMatchEngine } from './LocalMatchEngine';
 import { planAIShot, planAIBallInHandPlacement } from '../ai/AIOpponent';
 import type { GameSession } from './GameSession';
 
+const difficultyNames: Record<Difficulty, string> = {
+  easy: 'سهل',
+  medium: 'متوسط',
+  hard: 'صعب',
+  insane: 'خبير',
+};
+
 export class VsComputerSession implements GameSession {
   mode: 'vs_computer' = 'vs_computer';
   myPlayerId: string;
@@ -17,7 +24,7 @@ export class VsComputerSession implements GameSession {
   onAIThinkingChange?: (thinking: boolean) => void;
 
   constructor(humanName: string, difficulty: Difficulty) {
-    this.engine = new LocalMatchEngine({ humanName, computerName: `Computer (${difficulty})` });
+    this.engine = new LocalMatchEngine({ humanName, computerName: `الكمبيوتر (${difficultyNames[difficulty]})` });
     this.myPlayerId = this.engine.humanId;
     this.difficulty = difficulty;
   }
@@ -140,7 +147,7 @@ export class VsComputerSession implements GameSession {
     this.aiThinking = false;
     this.simulating = false;
     const p1 = this.engine.state.players[0]?.name ?? 'لاعب';
-    this.engine = new LocalMatchEngine({ humanName: p1, computerName: `Computer (${this.difficulty})` });
+    this.engine = new LocalMatchEngine({ humanName: p1, computerName: `الكمبيوتر (${difficultyNames[this.difficulty]})` });
     this.emitState();
   }
 

@@ -1,7 +1,7 @@
 import type { MatchState, ShotRequest } from '../../../shared/src';
 
 export interface GameSession {
-  mode: 'vs_computer' | 'online';
+  mode: 'vs_computer' | 'online' | 'local';
   myPlayerId: string;
   getState(): MatchState;
   isMyTurn(): boolean;

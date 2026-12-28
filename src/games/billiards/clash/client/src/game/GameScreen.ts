@@ -296,16 +296,17 @@ export class GameScreen {
   }
 
   private renderWinLoseScreen(state: MatchState): void {
+    const localMode = this.session.mode === 'local';
     const iWon = state.winnerId === this.session.myPlayerId;
     const winner = state.players.find((p) => p.id === state.winnerId);
     const loser = state.players.find((p) => p.id !== state.winnerId);
-    if (iWon) this.sound.win();
+    if (localMode || iWon) this.sound.win();
     else this.sound.lose();
 
     this.overlayEl.innerHTML = `
       <div class="modal panel screen-enter result-modal">
-        ${iWon ? '<div class="confetti-layer" id="confetti"></div>' : ''}
-        <h2 class="result-title">${iWon ? '🏆 فزت!' : 'خسرت'}</h2>
+        ${iWon || localMode ? '<div class="confetti-layer" id="confetti"></div>' : ''}
+        <h2 class="result-title">${localMode ? `🏆 فاز ${escapeHtml(winner?.name ?? 'اللاعب')}!` : iWon ? '🏆 فزت!' : 'خسرت'}</h2>
         ${winner && loser ? `<p class="modal-result-detail">${escapeHtml(winner.name)} هزم ${escapeHtml(loser.name)}</p>` : ''}
         <div class="modal-actions">
           <button class="btn btn-primary" id="rematch-btn">${this.session.mode === 'online' ? 'طلب إعادة المباراة' : 'العب مجددًا'}</button>
@@ -321,7 +322,7 @@ export class GameScreen {
     });
     this.overlayEl.querySelector('#mainmenu-btn')!.addEventListener('click', () => this.exitToMenu());
 
-    if (iWon) {
+    if (iWon || localMode) {
       const confettiLayer = this.overlayEl.querySelector<HTMLElement>('#confetti');
       if (confettiLayer) this.spawnConfetti(confettiLayer);
     }
@@ -355,8 +356,12 @@ export class GameScreen {
 
   private updateHUD(): void {
     const state = this.session.getState();
-    const me = state.players.find((p) => p.id === this.session.myPlayerId)!;
-    const opponent = state.players.find((p) => p.id !== this.session.myPlayerId)!;
+    const localMode = this.session.mode === 'local';
+    const firstPlayer = state.players[0] ?? state.players.find((p) => p.id === this.session.myPlayerId)!;
+    const secondPlayer = state.players[1] ?? state.players.find((p) => p.id !== this.session.myPlayerId)!;
+    const me = localMode ? firstPlayer : state.players.find((p) => p.id === this.session.myPlayerId)!;
+    const opponent = localMode ? secondPlayer : state.players.find((p) => p.id !== this.session.myPlayerId)!;
+    const activePlayer = state.players.find((p) => p.id === state.currentTurnPlayerId) ?? me;
     const myTurn = this.session.isMyTurn();
     const status = this.session.connectionStatus?.() ?? 'connected';
     const gameOver = state.phase === 'game_over';
@@ -370,11 +375,13 @@ export class GameScreen {
 
     const turnLabel = gameOver
       ? 'انتهت المباراة'
-      : myTurn
-        ? 'دورك'
-        : this.session.mode === 'vs_computer'
-          ? 'الكمبيوتر يفكر…'
-          : 'دور الخصم';
+      : localMode
+        ? `دور ${escapeHtml(activePlayer.name)}`
+        : myTurn
+          ? 'دورك'
+          : this.session.mode === 'vs_computer'
+            ? 'الكمبيوتر يفكر…'
+            : 'دور الخصم';
 
     let placementBanner = '';
     if (!gameOver && state.ballInHand && myTurn) {
@@ -387,12 +394,12 @@ export class GameScreen {
 
     this.hudEl.innerHTML = `
       <div class="hud-row">
-        <div class="hud-player ${myTurn && !gameOver ? 'hud-player--active' : ''}">
+        <div class="hud-player ${(localMode ? state.currentTurnPlayerId === me.id : myTurn) && !gameOver ? 'hud-player--active' : ''}">
           <span class="hud-name">${escapeHtml(me.name)}</span>
           ${me.group ? `<span class="hud-group">${me.group.toUpperCase()}</span>` : ''}
         </div>
         <div class="hud-turn-indicator">${turnLabel}</div>
-        <div class="hud-player ${!myTurn && !gameOver ? 'hud-player--active' : ''}">
+        <div class="hud-player ${(localMode ? state.currentTurnPlayerId === opponent.id : !myTurn) && !gameOver ? 'hud-player--active' : ''}">
           <span class="hud-name">${escapeHtml(opponent.name)}</span>
           ${opponent.group ? `<span class="hud-group">${opponent.group.toUpperCase()}</span>` : ''}
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Mode } from "../types";
 import type { Difficulty } from "./clash/shared/src";
-import { GameScreen, SoundManager, VsComputerSession, loadSettings } from "./clash/client/src";
+import { GameScreen, LocalTwoPlayerSession, SoundManager, VsComputerSession, loadSettings } from "./clash/client/src";
 import "./clash/styles.css";
 
 const difficultyOptions: { id: Difficulty; title: string; description: string }[] = [
@@ -16,18 +16,21 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
-  const [playerName, setPlayerName] = useState(() => loadSettings().playerName.trim() || "لاعب");
+  const [playerName, setPlayerName] = useState(() => loadSettings().playerName.trim() || "لاعب ١");
+  const [playerTwoName, setPlayerTwoName] = useState("لاعب ٢");
 
   useEffect(() => {
     if (!started || !hostRef.current) return;
     const settings = { ...loadSettings(), playerName };
-    const session = new VsComputerSession(playerName.trim() || "لاعب", difficulty);
+    const session = mode === "local"
+      ? new LocalTwoPlayerSession(playerName.trim() || "لاعب ١", playerTwoName.trim() || "لاعب ٢")
+      : new VsComputerSession(playerName.trim() || "لاعب", difficulty);
     const sound = new SoundManager();
     const screen = new GameScreen(hostRef.current, session, sound, settings, {
       onExitToMenu: () => setStarted(false),
     });
     return () => screen.destroy();
-  }, [started, difficulty, playerName]);
+  }, [started, difficulty, playerName, playerTwoName, mode]);
 
   if (!started) {
     return (
@@ -36,14 +39,20 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
           <div className="brand-block">
             <div className="eyebrow">بلياردو كلاسيكي</div>
             <h1 className="brand-title">بلياردو <span className="accent">كلاش</span></h1>
-            <p className="brand-subtitle">اختبر مهارتك ضد الكمبيوتر</p>
+            <p className="brand-subtitle">{mode === "local" ? "مباراة بين لاعبين على نفس الجهاز" : "اختبر مهارتك ضد الكمبيوتر"}</p>
           </div>
           <div className="panel menu-panel">
-            <h2>اختر مستوى المنافسة</h2>
+            <h2>{mode === "local" ? "أسماء اللاعبين" : "اختر مستوى المنافسة"}</h2>
             <label className="field-group">
-              <span className="field-label eyebrow">اسم اللاعب</span>
+              <span className="field-label eyebrow">{mode === "local" ? "اسم اللاعب الأول" : "اسم اللاعب"}</span>
               <input className="field" type="text" maxLength={24} value={playerName} onChange={(event) => setPlayerName(event.target.value)} />
             </label>
+            {mode === "local" ? (
+              <label className="field-group">
+                <span className="field-label eyebrow">اسم اللاعب الثاني</span>
+                <input className="field" type="text" maxLength={24} value={playerTwoName} onChange={(event) => setPlayerTwoName(event.target.value)} />
+              </label>
+            ) : (
             <div className="option-grid">
               {difficultyOptions.map((option) => (
                 <button
@@ -58,6 +67,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
                 </button>
               ))}
             </div>
+            )}
             <button type="button" className="btn btn-primary" onClick={() => setStarted(true)}>ابدأ المباراة</button>
           </div>
         </section>

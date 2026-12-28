@@ -2223,3 +2223,40 @@ footer b { color: #7654e8; }
   .game-card,.dark-button,.filter,.play-button { transition:none!important; }
   .game-card:hover,.dark-button:hover { transform:none; }
 }
+
+
+/* The billiards screen keeps its three quick actions on one row at medium widths. */
+@media (min-width: 441px) and (max-width: 760px) {
+  .game-screen--billiards .game-screen-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .game-screen--billiards .game-screen-title {
+    flex: 1 1 80px;
+    min-width: 0;
+  }
+  .game-screen--billiards .game-screen-title small {
+    display: none;
+  }
+  .game-screen--billiards .game-screen-actions {
+    width: auto;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-right: auto;
+  }
+  .game-screen--billiards .game-screen-actions button {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .game-screen--billiards .game-back-btn {
+    flex: 0 0 auto;
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
