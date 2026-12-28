@@ -175,7 +175,7 @@ export class GameScreen {
     this.shoot();
   }
 
-  private enterتغيير المكانMode = () => {
+  private enterRepositionMode = () => {
     if (!this.canInteractWithTable() || this.ballInHandStage !== 'aiming') return;
     this.ballInHandStage = 'placing';
     if (this.committedCueBallPlacement) this.updatePlacementPreview(this.committedCueBallPlacement);
@@ -411,7 +411,7 @@ export class GameScreen {
       ${placementBanner}
     `;
     this.hudEl.querySelector('#pause-btn')?.addEventListener('click', () => this.togglePause());
-    this.hudEl.querySelector('#reposition-btn')?.addEventListener('click', this.enterتغيير المكانMode);
+    this.hudEl.querySelector('#reposition-btn')?.addEventListener('click', this.enterRepositionMode);
   }
 
   private loop = (now: number) => {
