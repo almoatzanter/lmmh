@@ -69,6 +69,7 @@ export function planAIShot(
   candidates.sort((a, b) => b.score - a.score);
   const pool = candidates.slice(0, Math.max(1, profile.candidatesConsidered));
   const chosen = pool[Math.floor(Math.random() * pool.length)];
+  if (!chosen) return fallbackShot();
 
   const idealDirection = Vec2.normalize(Vec2.sub(chosen.ghostBallPos, cue.position));
   const aimedDirection = Vec2.rotate(idealDirection, gaussianRandom() * profile.aimErrorStdDev);
@@ -212,7 +213,7 @@ export function planAIBallInHandPlacement(
 
   candidates.sort((a, b) => b.score - a.score);
   const pool = candidates.slice(0, Math.max(1, profile.candidatesConsidered));
-  return pool[Math.floor(Math.random() * pool.length)].pos;
+  return pool[Math.floor(Math.random() * pool.length)]?.pos ?? defaultCueBallPlacement();
 }
 
 function clamp(v: number, min: number, max: number): number {

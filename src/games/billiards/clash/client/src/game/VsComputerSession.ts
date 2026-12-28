@@ -104,7 +104,11 @@ export class VsComputerSession implements GameSession {
         );
       }
 
-      this.runShot({ direction: shot.direction, power: shot.power, cueBallPlacement });
+      this.runShot({
+        direction: shot.direction,
+        power: shot.power,
+        ...(cueBallPlacement ? { cueBallPlacement } : {}),
+      });
     }, thinkDelay);
   }
 
@@ -135,7 +139,7 @@ export class VsComputerSession implements GameSession {
     }
     this.aiThinking = false;
     this.simulating = false;
-    const p1 = this.engine.state.players[0].name;
+    const p1 = this.engine.state.players[0]?.name ?? 'لاعب';
     this.engine = new LocalMatchEngine({ humanName: p1, computerName: `Computer (${this.difficulty})` });
     this.emitState();
   }

@@ -16,13 +16,13 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
-  const [playerName, setPlayerName] = useState(() => loadSettings().playerName.trim() || "Player");
+  const [playerName, setPlayerName] = useState(() => loadSettings().playerName.trim() || "لاعب");
 
   useEffect(() => {
     if (!started || !hostRef.current) return;
     const settings = { ...loadSettings(), playerName };
-    const session = new VsComputerSession(playerName.trim() || "Player", difficulty);
-    const sound = new SoundManager(settings);
+    const session = new VsComputerSession(playerName.trim() || "لاعب", difficulty);
+    const sound = new SoundManager();
     const screen = new GameScreen(hostRef.current, session, sound, settings, {
       onExitToMenu: () => setStarted(false),
     });
@@ -34,8 +34,8 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       <div className="billiard-clash-host">
         <section className="menu-screen screen-enter">
           <div className="brand-block">
-            <div className="eyebrow">CLASSIC 8-BALL POOL</div>
-            <h1 className="brand-title">BILLIARD <span className="accent">CLASH</span></h1>
+            <div className="eyebrow">بلياردو كلاسيكي</div>
+            <h1 className="brand-title">بلياردو <span className="accent">كلاش</span></h1>
             <p className="brand-subtitle">اختبر مهارتك ضد الكمبيوتر</p>
           </div>
           <div className="panel menu-panel">
