@@ -43,13 +43,14 @@
 .ludo-center .center-emerald{background:#31a77f;clip-path:polygon(100% 0,100% 100%,50% 50%)}
 .ludo-center .center-blue{background:#4a91d2;clip-path:polygon(0 100%,100% 100%,50% 50%)}
 .ludo-center b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:25%;height:25%;border-radius:50%;background:#fff8e9;color:#a57924;font-size:clamp(8px,1.2vw,17px);box-shadow:0 2px 7px #39291e55}
-.ludo-pawn{position:relative;z-index:5;align-self:center;justify-self:center;width:88%;height:88%;max-width:38px;max-height:38px;min-width:11px;min-height:11px;padding:0;border:2px solid #fff;border-radius:50%;color:#fff;font-size:clamp(7px,.95vw,12px);font-weight:1000;text-shadow:0 1px 2px #0005;cursor:default;transform:translate(calc((var(--stack,0) - 1) * 4px),calc((var(--stack,0) - 1) * -4px));box-shadow:0 4px 7px #20152855,inset 0 2px 2px #ffffff8c,inset 0 -4px 5px #0003;transition:filter .18s,transform .18s,box-shadow .18s}
+.ludo-pawn{position:relative;z-index:5;align-self:center;justify-self:center;width:88%;height:88%;max-width:38px;max-height:38px;min-width:11px;min-height:11px;padding:0;border:2px solid #fff;border-radius:50%;color:#fff;font-size:clamp(7px,.95vw,12px);font-weight:1000;text-shadow:0 1px 2px #0005;cursor:default;transform:translate(var(--stack-x,0px),var(--stack-y,0px));box-shadow:0 4px 7px #20152855,inset 0 2px 2px #ffffff8c,inset 0 -4px 5px #0003;transition:filter .18s,transform .18s,box-shadow .18s}
 .pawn-violet{background:radial-gradient(circle at 32% 25%,#fff 0 8%,#bda4f1 18%,#8052ce 66%,#56329a)}
 .pawn-amber{background:radial-gradient(circle at 32% 25%,#fff 0 8%,#ffdaa4 18%,#e89a36 66%,#a95e19)}
 .pawn-emerald{background:radial-gradient(circle at 32% 25%,#fff 0 8%,#a6ebd0 18%,#31a77f 66%,#176d50)}
 .pawn-blue{background:radial-gradient(circle at 32% 25%,#fff 0 8%,#b8e2ff 18%,#4a91d2 66%,#285d98)}
 .ludo-pawn.ready{cursor:pointer;animation:ludo-pawn-ready 1.1s ease-in-out infinite;box-shadow:0 0 0 3px #fff,0 0 0 6px #8052ce80,0 7px 12px #21142e55}
-.ludo-pawn.ready:hover{filter:brightness(1.2);transform:translateY(-3px) scale(1.12)}
+.ludo-pawn.ready:hover{filter:brightness(1.2);transform:translate(var(--stack-x,0px),calc(var(--stack-y,0px) - 3px)) scale(1.12)}
+.ludo-pawn.keyboard-selected{outline:3px solid #302044;outline-offset:3px;filter:brightness(1.2)}
 .ludo-pawn.last-moved{animation:ludo-pawn-land .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes ludo-pawn-ready{50%{filter:brightness(1.18);box-shadow:0 0 0 4px #fff,0 0 0 8px #8052ce40,0 7px 12px #21142e55}}
 @keyframes ludo-pawn-land{0%{transform:scale(.65);opacity:.5}75%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
