@@ -398,7 +398,7 @@ export class GameScreen {
         </div>
       </div>
       <div class="hud-row hud-row--secondary">
-        ${this.session.mode === 'online' ? `<div class="hud-status">${statusLabel[status]}</div>` : ''}
+        ${this.session.mode === 'online' ? `<div class="hud-status">${statusLabel[status] ?? status}</div>` : ''}
         <div class="hud-power">
           <span class="eyebrow">قوة الضربة</span>
           <div class="power-bar"><div class="power-bar-fill" style="width:${this.power}%"></div></div>
