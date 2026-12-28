@@ -136,7 +136,7 @@ export default function ReflexGame() {
         return {
           bg: "bg-slate-900 hover:bg-slate-800 border-slate-700",
           title: "اضغط للبدء",
-          subtitle: "عندما يتحول اللون إلى الأخضر اضغط بأسرع وقت ممكن",
+          subtitle: "عندما يتحول اللون إلى الأخضر اضغط بالماوس أو Space / Enter",
         };
       case "waiting":
         return {
@@ -225,6 +225,7 @@ export default function ReflexGame() {
       <button
         type="button"
         onClick={handleAreaClick}
+        aria-keyshortcuts="Space Enter"
         className={`w-full h-72 sm:h-80 rounded-2xl border-2 transition-all duration-100 flex flex-col items-center justify-center text-center p-6 cursor-pointer shadow-xl active:scale-[0.99] touch-manipulation ${screen.bg}`}
       >
         <span className="text-4xl sm:text-5xl font-extrabold mb-3" dir="ltr">
