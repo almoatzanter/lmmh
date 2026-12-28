@@ -258,7 +258,7 @@ export class GameScreen {
           <button class="btn btn-primary" id="resume-btn">متابعة</button>
           <button class="btn btn-secondary" id="mainmenu-btn">القائمة الرئيسية</button>
         </div>
-        <p class="modal-note">${this.session.mode === 'online' ? 'One player cannot restart an online match unilaterally.' : ''}</p>
+        <p class="modal-note">${this.session.mode === 'online' ? 'لا يمكن للاعب واحد إعادة بدء مباراة عبر الإنترنت بمفرده.' : ''}</p>
       </div>
     `;
     this.overlayEl.querySelector('#resume-btn')!.addEventListener('click', () => this.togglePause());
@@ -306,7 +306,7 @@ export class GameScreen {
       <div class="modal panel screen-enter result-modal">
         ${iWon ? '<div class="confetti-layer" id="confetti"></div>' : ''}
         <h2 class="result-title">${iWon ? '🏆 فزت!' : 'خسرت'}</h2>
-        ${winner && loser ? `<p class="modal-result-detail">${escapeHtml(winner.name)} defeated ${escapeHtml(loser.name)}</p>` : ''}
+        ${winner && loser ? `<p class="modal-result-detail">${escapeHtml(winner.name)} هزم ${escapeHtml(loser.name)}</p>` : ''}
         <div class="modal-actions">
           <button class="btn btn-primary" id="rematch-btn">${this.session.mode === 'online' ? 'طلب إعادة المباراة' : 'العب مجددًا'}</button>
           <button class="btn btn-secondary" id="mainmenu-btn">القائمة الرئيسية</button>
@@ -364,8 +364,8 @@ export class GameScreen {
     const statusLabel: Record<string, string> = {
       connected: 'متصل',
       connecting: 'جارٍ الاتصال…',
-      opponent_disconnected: 'OPPONENT DISمتصل',
-      reconnecting: 'REجارٍ الاتصال…',
+      opponent_disconnected: 'انقطع اتصال الخصم',
+      reconnecting: 'جارٍ إعادة الاتصال…',
     };
 
     const turnLabel = gameOver
@@ -405,7 +405,7 @@ export class GameScreen {
           <span class="power-value">${Math.round(this.power)}%</span>
         </div>
         <div class="hud-buttons">
-          <button class="btn btn-ghost btn-small" id="pause-btn" aria-label="Pause" ${gameOver ? 'disabled' : ''}>⏸</button>
+          <button class="btn btn-ghost btn-small" id="pause-btn" aria-label="إيقاف مؤقت" ${gameOver ? 'disabled' : ''}>⏸</button>
         </div>
       </div>
       ${placementBanner}
