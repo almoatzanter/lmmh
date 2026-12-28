@@ -1,7 +1,7 @@
 .billiard-clash-host{width:100%;min-width:0;color:var(--text-primary);font-family:var(--font-body)}
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
-:root {
+.billiard-clash-host {
   /* Color tokens */
   --bg-void: #0a0b0a;
   --bg-panel: #15181a;
@@ -34,7 +34,7 @@
   --shadow-deep: 0 20px 60px rgba(0, 0, 0, 0.55);
 }
 
-* {
+.billiard-clash-host * {
   box-sizing: border-box;
 }
 
