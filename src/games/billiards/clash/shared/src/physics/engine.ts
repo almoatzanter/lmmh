@@ -81,10 +81,10 @@ function substepOnce(balls: BallState[], dt: number, events: CollisionEvent[]): 
   // 2. Ball-to-ball collisions (elastic, mass-equal spheres in 2D).
   for (let i = 0; i < balls.length; i++) {
     const a = balls[i];
-    if (!a.onTable || a.pocketed) continue;
+    if (!a || !a.onTable || a.pocketed) continue;
     for (let j = i + 1; j < balls.length; j++) {
       const b = balls[j];
-      if (!b.onTable || b.pocketed) continue;
+      if (!b || !b.onTable || b.pocketed) continue;
       resolveBallCollision(a, b, events);
     }
   }
