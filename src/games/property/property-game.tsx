@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
 import { rent } from "./rules";
@@ -62,6 +62,12 @@ const NON_PROPERTY_CELLS = [0, 2, 4, 6, 10, 12, 14, 16, 18, 22];
 const MAX_ROUNDS = 30;
 const INITIAL_CASH = 1500;
 const UPGRADE_COST = 80;
+const propertyGroup = (index:number) => Math.floor(index / 6);
+const groupMembers = (index:number) => names.map((_,i)=>i).filter(i=>!NON_PROPERTY_CELLS.includes(i)&&propertyGroup(i)===propertyGroup(index));
+const ownsCompleteGroup = (index:number,owner:number,owned:Record<number,Property>) => {
+  const members=groupMembers(index);
+  return members.length>1&&members.every(member=>owned[member]?.owner===owner);
+};
 
 type Property = { owner: number; level: number };
 
@@ -198,7 +204,9 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   );
 
   const upgradeCurrent = useCallback(() => {
-    if (!rolled || !prop || prop.owner !== turn || prop.level >= 3 || (cash[turn] ?? 0) < UPGRADE_COST) {
+    if (!rolled || !prop || prop.owner !== turn || prop.level >= 3 || (cash[turn] ?? 0) < UPGRADE_COST) return;
+    if (!ownsCompleteGroup(pos,turn,properties)) {
+      setMessage("للتطوير يجب أن تمتلك جميع عقارات المجموعة اللونية نفسها أولاً.");
       return;
     }
     playSound("buy");
@@ -212,7 +220,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
       [pos]: { owner: turn, level: prop.level + 1 },
     }));
     setMessage(`طوّرت ${names[pos]} إلى المستوى ${prop.level + 1}!`);
-  }, [cash, pos, prop, rolled, turn]);
+  }, [cash, pos, prop, properties, rolled, turn]);
 
 
   const endTurn = useCallback(() => {
@@ -241,12 +249,24 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   }, [buyCurrent, cash, endTurn, isAiTurn, over, pos, positions, properties, rollTurn, rolled]);
 
   const progress = Math.min(100, ((round + 1) / MAX_ROUNDS) * 100);
+  const canDevelopCurrent=Boolean(prop&&prop.owner===turn&&ownsCompleteGroup(pos,turn,properties));
+  const handleKeyboard=(event:ReactKeyboardEvent<HTMLDivElement>)=>{
+    const target=event.target as HTMLElement;
+    if(target.closest("input,textarea,select"))return;
+    if(event.key==="ArrowRight"||event.key==="ArrowDown"){event.preventDefault();setSelectedCell(v=>(v+1)%names.length);return;}
+    if(event.key==="ArrowLeft"||event.key==="ArrowUp"){event.preventDefault();setSelectedCell(v=>(v-1+names.length)%names.length);return;}
+    if(target.closest("button")&&(event.key===" "||event.key==="Enter"))return;
+    if(event.key===" "&&!rolled&&!isAiTurn&&!over){event.preventDefault();rollTurn(turn,positions,properties);}
+    else if(event.key.toLowerCase()==="b"&&rolled&&isProperty&&!prop&&!isAiTurn&&(cash[turn]??0)>=price){event.preventDefault();buyCurrent(turn,pos,cash,properties);}
+    else if(event.key.toLowerCase()==="u"&&rolled&&canDevelopCurrent&&prop&&prop.level<3&&(cash[turn]??0)>=UPGRADE_COST&&!isAiTurn){event.preventDefault();upgradeCurrent();}
+    else if(event.key.toLowerCase()==="e"&&rolled&&!isAiTurn){event.preventDefault();endTurn();}
+  };
   const inspectedIsProp = !NON_PROPERTY_CELLS.includes(selectedCell);
   const inspectedPrice = 100 + selectedCell * 15;
   const inspectedProp = properties[selectedCell];
 
   return (
-    <div>
+    <div className="property-game" tabIndex={0} onKeyDown={handleKeyboard} aria-label="لعبة مدينة الأحلام. الأسهم لاختيار الخانة، المسافة لرمي النرد، B للشراء، U للتطوير، E لإنهاء الدور.">
       <div className="score-row property-scores">
         <span className={turn === 0 && !over ? "active-player player-one-card" : "player-one-card"}>
           <span className="player-meta">
@@ -390,12 +410,14 @@ export function PropertyGame({ mode }: { mode: Mode }) {
             {rolled && prop?.owner === turn && prop.level < 3 && (
               <button
                 type="button"
-                disabled={(cash[turn] ?? 0) < UPGRADE_COST || isAiTurn}
+                disabled={(cash[turn] ?? 0) < UPGRADE_COST || isAiTurn || !canDevelopCurrent}
                 onClick={upgradeCurrent}
+                title={!canDevelopCurrent ? "يجب امتلاك جميع عقارات المجموعة نفسها" : "تطوير العقار"}
               >
                 تطوير · {UPGRADE_COST}
               </button>
             )}
+            {rolled && prop?.owner === turn && prop.level < 3 && !canDevelopCurrent && <small className="property-upgrade-hint">اجمع بقية عقارات المجموعة نفسها لفتح التطوير.</small>}
             {rolled && (
               <button type="button" onClick={endTurn} disabled={isAiTurn}>
                 إنهاء الدور ←
@@ -409,7 +431,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
         <summary aria-label="عرض قواعد اللعبة" title="قواعد اللعبة">i</summary>
         <div className="rules-popover" role="note">
           <strong>قواعد مدينة الأحلام</strong>
-          <p>مرور البداية يمنحك +٢٠٠. اشترِ العقارات واجمع الإيجار، ويمكنك تطوير العقار حتى ٣ مرات. يفوز الأغنى بعد ٣٠ دوراً أو عند إفلاس المنافس.</p>
+          <p>مرور البداية يمنحك +٢٠٠. اشترِ أي عقار متاح عند الوقوف عليه. لفتح التطوير يجب امتلاك جميع عقارات المجموعة اللونية نفسها، ثم يمكنك تطوير كل عقار حتى ٣ مرات. يفوز الأغنى بعد ٣٠ دوراً أو عند إفلاس المنافس.</p>
         </div>
       </details>
     </div>
