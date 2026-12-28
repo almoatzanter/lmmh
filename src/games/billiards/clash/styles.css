@@ -292,7 +292,7 @@
 }
 
 @keyframes pulse-banner {
-  .billiard-clash-host 0%, .billiard-clash-host 100% { opacity: 0.75; }
+  0%, 100% { opacity: 0.75; }
   50% { opacity: 1; }
 }
 
