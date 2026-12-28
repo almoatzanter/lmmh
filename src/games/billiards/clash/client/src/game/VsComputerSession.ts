@@ -104,7 +104,11 @@ export class VsComputerSession implements GameSession {
         );
       }
 
-      this.runShot({ direction: shot.direction, power: shot.power, cueBallPlacement });
+      this.runShot({
+        direction: shot.direction,
+        power: shot.power,
+        ...(cueBallPlacement ? { cueBallPlacement } : {}),
+      });
     }, thinkDelay);
   }
 
