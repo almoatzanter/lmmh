@@ -442,3 +442,7 @@
   .center-roll-button { min-height: 28px; padding: 4px 9px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .dice-roll { animation: none; } }
+
+
+.property-game:focus-visible{outline:3px solid var(--primary);outline-offset:4px;border-radius:14px}
+.property-upgrade-hint{display:block;flex-basis:100%;color:var(--muted-foreground);font-size:11px;line-height:1.5;margin-top:4px}
