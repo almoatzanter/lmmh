@@ -322,7 +322,7 @@ export class GameScreen {
     });
     this.overlayEl.querySelector('#mainmenu-btn')!.addEventListener('click', () => this.exitToMenu());
 
-    if (iWon) {
+    if (iWon || localMode) {
       const confettiLayer = this.overlayEl.querySelector<HTMLElement>('#confetti');
       if (confettiLayer) this.spawnConfetti(confettiLayer);
     }
