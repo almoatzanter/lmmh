@@ -147,7 +147,7 @@ export class VsComputerSession implements GameSession {
     this.aiThinking = false;
     this.simulating = false;
     const p1 = this.engine.state.players[0]?.name ?? 'لاعب';
-    this.engine = new LocalMatchEngine({ humanName: p1, computerName: `Computer (${this.difficulty})` });
+    this.engine = new LocalMatchEngine({ humanName: p1, computerName: `الكمبيوتر (${difficultyNames[this.difficulty]})` });
     this.emitState();
   }
 
