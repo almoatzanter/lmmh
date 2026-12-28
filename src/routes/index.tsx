@@ -526,7 +526,7 @@ function Home() {
         </div>
       </main>
             {chosen && (
-        <section className="game-screen" dir="rtl" aria-label={chosen.name}>
+        <section className={`game-screen${chosen.id === "pool" ? " game-screen--billiards" : ""}`} dir="rtl" aria-label={chosen.name}>
           <header className="game-screen-bar">
             <button
               className="game-back-btn"
