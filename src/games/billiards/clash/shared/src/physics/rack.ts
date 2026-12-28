@@ -41,7 +41,8 @@ export function buildRack(): BallState[] {
   const apex = 0;
   const centerOf3rdRow = 4; // middle of row index 2 (3rd row), slots 3,4,5
   const backRow = [10, 11, 12, 13, 14];
-  const rearCorners = [10, 14];
+  const rearLeft = 10;
+  const rearRight = 14;
 
   const solids: BallId[] = [1, 2, 3, 4, 5, 6, 7];
   const stripes: BallId[] = [9, 10, 11, 12, 13, 14, 15];
@@ -52,20 +53,20 @@ export function buildRack(): BallState[] {
   assignment[centerOf3rdRow] = 8;
 
   // One solid, one stripe in the two rear corners (WPA requirement).
-  assignment[rearCorners[0]] = solids.pop()!;
-  assignment[rearCorners[1]] = stripes.pop()!;
+  assignment[rearLeft] = solids.pop()!;
+  assignment[rearRight] = stripes.pop()!;
 
   const remainingSlots = Array.from({ length: 15 }, (_, i) => i).filter(
-    (i) => i !== centerOf3rdRow && i !== rearCorners[0] && i !== rearCorners[1]
+    (i) => i !== centerOf3rdRow && i !== rearLeft && i !== rearRight
   );
   const remainingBalls: BallId[] = shuffle([...solids, ...stripes]);
   remainingSlots.forEach((slotIndex, i) => {
-    assignment[slotIndex] = remainingBalls[i];
+    assignment[slotIndex] = remainingBalls[i]!;
   });
 
   const balls: BallState[] = assignment.map((id, i) => ({
     id,
-    position: Vec2.clone(slots[i]),
+    position: Vec2.clone(slots[i]!),
     velocity: Vec2.zero(),
     pocketed: false,
     onTable: true,
@@ -87,7 +88,9 @@ export function buildRack(): BallState[] {
 function shuffle<T>(arr: T[]): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    const current = arr[i]!;
+    arr[i] = arr[j]!;
+    arr[j] = current;
   }
   return arr;
 }
