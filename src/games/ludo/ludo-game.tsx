@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { playSound } from "../../lib/game-audio";
 import type { Mode } from "../types";
+import { ludoCanMove as canMove, ludoAdvance as advance, ludoWorldPosition as world, ludoIsSafe as safeAt } from "./rules";
 
 type Point = { r:number; c:number };
 const TRACK:Point[]=[
@@ -18,10 +19,6 @@ const NAMES=["البنفسجي","الذهبي","الأخضر","الأزرق"];
 const START=[0,13,26,39], SAFE=[0,8,13,21,26,34,39,47], FINISH=57;
 const fresh=(n:number)=>Array.from({length:n},()=>[-1,-1,-1,-1]);
 const key=(r:number,c:number)=>r+","+c;
-const world=(p:number,pos:number)=>(START[p]!+pos)%52;
-const safeAt=(p:number,pos:number)=>pos>=0&&pos<52&&SAFE.includes(world(p,pos));
-const canMove=(pos:number,d:number)=>pos===-1?d===6:pos<FINISH&&pos+d<=FINISH;
-const advance=(pos:number,d:number)=>canMove(pos,d)?(pos===-1?0:pos+d):pos;
 const pointFor=(p:number,pos:number):Point=>pos<52?TRACK[world(p,pos)]!:LANES[p]![pos-52]??{r:7,c:7};
 function aiMove(tokens:number[][],p:number,d:number,legal:number[]){
  const score=(i:number)=>{const old=tokens[p]![i]!,next=advance(old,d);if(next===FINISH)return 10000;if(next>=52)return 8000+next;const square=world(p,next);const capture=tokens.some((row,q)=>q!==p&&row.some(v=>v>=0&&v<52&&world(q,v)===square))&&!safeAt(p,next);if(capture)return 7000;if(old===-1)return 6000;if(safeAt(p,next))return 5000+next;const danger=tokens.some((row,q)=>q!==p&&row.some(v=>v>=0&&v<52&&!safeAt(q,v)&&(world(q,v)-square+52)%52<=6));return next-(danger?100:0);};
