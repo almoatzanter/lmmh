@@ -22,7 +22,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
     if (!started || !hostRef.current) return;
     const settings = { ...loadSettings(), playerName };
     const session = new VsComputerSession(playerName.trim() || "لاعب", difficulty);
-    const sound = new SoundManager(settings);
+    const sound = new SoundManager();
     const screen = new GameScreen(hostRef.current, session, sound, settings, {
       onExitToMenu: () => setStarted(false),
     });
