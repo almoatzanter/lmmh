@@ -339,7 +339,7 @@ export class GameScreen {
       const el = document.createElement('div');
       el.className = 'confetti-piece';
       el.style.left = `${Math.random() * 100}%`;
-      el.style.backgroundColor = colors[i % colors.length];
+      el.style.backgroundColor = colors[i % colors.length] ?? '#c9a24b';
       el.style.animationDelay = `${(Math.random() * 0.4).toFixed(2)}s`;
       el.style.animationDuration = `${(1.6 + Math.random() * 0.8).toFixed(2)}s`;
       el.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
