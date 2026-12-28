@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
-.billiard-clash-host{width:100%;min-width:0;color:var(--text-primary);font-family:var(--font-body)}
+.billiard-clash-host 9..144, .billiard-clash-host 600;9..144, .billiard-clash-host 700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+.billiard-clash-host {width:100%;min-width:0;color:var(--text-primary);font-family:var(--font-body)}
 
 .billiard-clash-host {
   /* Color tokens */
@@ -23,9 +23,9 @@
   --danger: #b8323d;
 
   /* Type */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-body: 'Inter', -apple-system, sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
   /* Layout */
   --radius-sm: 6px;
@@ -52,7 +52,7 @@
 
 
 
-/* Shared button system */
+.billiard-clash-host /* Shared button system */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -68,52 +68,52 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
-.btn:active {
+.billiard-clash-host .btn:active {
   transform: translateY(1px) scale(0.99);
 }
 
-.btn-primary {
+.billiard-clash-host .btn-primary {
   background: linear-gradient(180deg, var(--brass-bright), var(--brass));
   color: #241a08;
   box-shadow: 0 6px 18px rgba(201, 162, 75, 0.25);
 }
 
-.btn-primary:hover {
+.billiard-clash-host .btn-primary:hover {
   box-shadow: 0 8px 22px rgba(201, 162, 75, 0.4);
 }
 
-.btn-secondary {
+.billiard-clash-host .btn-secondary {
   background: var(--bg-panel-raised);
   color: var(--text-primary);
   border-color: rgba(243, 237, 224, 0.12);
 }
 
-.btn-secondary:hover {
+.billiard-clash-host .btn-secondary:hover {
   border-color: var(--brass);
 }
 
-.btn-ghost {
+.billiard-clash-host .btn-ghost {
   background: transparent;
   color: var(--text-muted);
   border-color: rgba(243, 237, 224, 0.15);
 }
 
-.btn-ghost:hover {
+.billiard-clash-host .btn-ghost:hover {
   color: var(--text-primary);
 }
 
-.btn-danger {
+.billiard-clash-host .btn-danger {
   background: var(--accent-red);
   color: var(--text-primary);
 }
 
-.btn:disabled {
+.billiard-clash-host .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   transform: none;
 }
 
-/* Panels */
+.billiard-clash-host /* Panels */
 .panel {
   background: var(--bg-panel);
   border: 1px solid rgba(243, 237, 224, 0.08);
@@ -121,7 +121,7 @@
   box-shadow: var(--shadow-deep);
 }
 
-.eyebrow {
+.billiard-clash-host .eyebrow {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.18em;
@@ -129,7 +129,7 @@
   color: var(--brass);
 }
 
-input[type='text'] {
+.billiard-clash-host input[type='text'] {
   background: var(--bg-panel-raised);
   border: 1px solid rgba(243, 237, 224, 0.15);
   color: var(--text-primary);
@@ -140,11 +140,11 @@ input[type='text'] {
   font-size: 1rem;
 }
 
-input[type='text']:focus {
+.billiard-clash-host input[type='text']:focus {
   border-color: var(--brass);
 }
 
-/* Fade/scale transition used for screen changes */
+.billiard-clash-host /* Fade/scale transition used for screen changes */
 .screen-enter {
   animation: screen-fade-in 0.35s ease both;
 }
@@ -161,16 +161,16 @@ input[type='text']:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen-enter {
+  .billiard-clash-host .screen-enter {
     animation: none;
   }
-  * {
+  .billiard-clash-host * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
 }
 
-/* ---------- Game Screen ---------- */
+.billiard-clash-host /* ---------- Game Screen ---------- */
 .game-screen {
   position: relative;
   flex: 1;
@@ -181,25 +181,25 @@ input[type='text']:focus {
   background: radial-gradient(ellipse at center, #14181a 0%, #08090a 100%);
 }
 
-.game-hud {
+.billiard-clash-host .game-hud {
   padding: 0.75rem 1.25rem;
   background: linear-gradient(180deg, rgba(10, 11, 10, 0.9), rgba(10, 11, 10, 0.4));
   z-index: 5;
   position: relative;
 }
 
-.hud-row {
+.billiard-clash-host .hud-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.hud-row--secondary {
+.billiard-clash-host .hud-row--secondary {
   margin-top: 0.5rem;
 }
 
-.hud-player {
+.billiard-clash-host .hud-player {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -208,24 +208,24 @@ input[type='text']:focus {
   min-width: 120px;
 }
 
-.hud-player--active {
+.billiard-clash-host .hud-player--active {
   background: rgba(201, 162, 75, 0.14);
   box-shadow: inset 0 0 0 1px rgba(201, 162, 75, 0.4);
 }
 
-.hud-name {
+.billiard-clash-host .hud-name {
   font-weight: 600;
   font-size: 0.95rem;
 }
 
-.hud-group {
+.billiard-clash-host .hud-group {
   font-family: var(--font-mono);
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   color: var(--brass);
 }
 
-.hud-turn-indicator {
+.billiard-clash-host .hud-turn-indicator {
   font-family: var(--font-mono);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -234,14 +234,14 @@ input[type='text']:focus {
   text-align: center;
 }
 
-.hud-status {
+.billiard-clash-host .hud-status {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted);
   letter-spacing: 0.08em;
 }
 
-.hud-power {
+.billiard-clash-host .hud-power {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -250,7 +250,7 @@ input[type='text']:focus {
   margin: 0 auto;
 }
 
-.power-bar {
+.billiard-clash-host .power-bar {
   flex: 1;
   height: 10px;
   background: var(--bg-panel-raised);
@@ -259,30 +259,30 @@ input[type='text']:focus {
   box-shadow: inset 0 0 0 1px rgba(243, 237, 224, 0.1);
 }
 
-.power-bar-fill {
+.billiard-clash-host .power-bar-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--success), var(--brass-bright), var(--accent-red-bright));
   transition: width 0.05s linear;
 }
 
-.power-value {
+.billiard-clash-host .power-value {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-muted);
   min-width: 2.5em;
 }
 
-.hud-buttons {
+.billiard-clash-host .hud-buttons {
   display: flex;
   gap: 0.4rem;
 }
 
-.btn-small {
+.billiard-clash-host .btn-small {
   padding: 0.4em 0.7em;
   font-size: 0.85rem;
 }
 
-.hud-banner {
+.billiard-clash-host .hud-banner {
   margin-top: 0.5rem;
   text-align: center;
   font-family: var(--font-mono);
@@ -293,23 +293,23 @@ input[type='text']:focus {
 }
 
 @keyframes pulse-banner {
-  0%, 100% { opacity: 0.75; }
+  .billiard-clash-host 0%, .billiard-clash-host 100% { opacity: 0.75; }
   50% { opacity: 1; }
 }
 
-.game-canvas-wrap {
+.billiard-clash-host .game-canvas-wrap {
   flex: 1;
   position: relative;
 }
 
-#table-canvas {
+.billiard-clash-host #table-canvas {
   display: block;
   width: 100%;
   height: 100%;
   cursor: crosshair;
 }
 
-.game-overlay {
+.billiard-clash-host .game-overlay {
   position: absolute;
   inset: 0;
   display: flex;
@@ -318,43 +318,43 @@ input[type='text']:focus {
   pointer-events: none;
 }
 
-.game-overlay:empty {
+.billiard-clash-host .game-overlay:empty {
   display: none;
 }
 
-.game-overlay .modal {
+.billiard-clash-host .game-overlay .modal {
   pointer-events: auto;
 }
 
-.modal {
+.billiard-clash-host .modal {
   padding: 2.5rem 3rem;
   text-align: center;
   min-width: 320px;
 }
 
-.modal h2 {
+.billiard-clash-host .modal h2 {
   font-size: 2rem;
   margin: 0.4rem 0 1.4rem;
 }
 
-.result-title {
+.billiard-clash-host .result-title {
   font-size: 2.4rem;
 }
 
-.modal-actions {
+.billiard-clash-host .modal-actions {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.modal-note {
+.billiard-clash-host .modal-note {
   margin-top: 1rem;
   color: var(--text-muted);
   font-size: 0.85rem;
   min-height: 1.2em;
 }
 
-/* ---------- Menu screens ---------- */
+.billiard-clash-host /* ---------- Menu screens ---------- */
 .menu-screen {
   flex: 1;
   display: flex;
@@ -369,14 +369,14 @@ input[type='text']:focus {
   gap: 2.5rem;
 }
 
-.brand-block {
+.billiard-clash-host .brand-block {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.6rem;
 }
 
-.brand-title {
+.billiard-clash-host .brand-title {
   font-size: clamp(2.8rem, 8vw, 5.2rem);
   line-height: 1.05;
   letter-spacing: 0.01em;
@@ -384,11 +384,11 @@ input[type='text']:focus {
   white-space: nowrap;
 }
 
-.brand-title .accent {
+.billiard-clash-host .brand-title .accent {
   color: var(--brass-bright);
 }
 
-.brand-subtitle {
+.billiard-clash-host .brand-subtitle {
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: clamp(0.68rem, 1.6vw, 0.85rem);
@@ -396,14 +396,14 @@ input[type='text']:focus {
   text-transform: uppercase;
 }
 
-.menu-actions {
+.billiard-clash-host .menu-actions {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
   width: min(320px, 90vw);
 }
 
-.menu-panel {
+.billiard-clash-host .menu-panel {
   padding: 2.5rem;
   width: min(440px, 92vw);
   display: flex;
@@ -411,35 +411,33 @@ input[type='text']:focus {
   gap: 1.25rem;
 }
 
-.menu-panel h2 {
+.billiard-clash-host .menu-panel h2 {
   font-size: 1.6rem;
 }
 
-.field-group {
+.billiard-clash-host .field-group {
   width: 100%;
   text-align: left;
 }
 
-.field-label {
+.billiard-clash-host .field-label {
   display: block;
   text-align: left;
   margin-bottom: 0.4rem;
 }
 
-.field,
-.menu-actions .btn,
-.field-group .field {
+.billiard-clash-host .field, .billiard-clash-host .menu-actions .btn, .billiard-clash-host .field-group .field {
   width: 100%;
   box-sizing: border-box;
 }
 
-.option-grid {
+.billiard-clash-host .option-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
 
-.option-card {
+.billiard-clash-host .option-card {
   padding: 1rem;
   border-radius: var(--radius-md);
   border: 1px solid rgba(243, 237, 224, 0.1);
@@ -449,19 +447,19 @@ input[type='text']:focus {
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.option-card:hover {
+.billiard-clash-host .option-card:hover {
   border-color: var(--brass);
   transform: translateY(-2px);
   box-shadow: 0 6px 18px rgba(201, 162, 75, 0.15);
 }
 
-.option-card:focus-visible {
+.billiard-clash-host .option-card:focus-visible {
   outline: 2px solid var(--brass-bright);
   outline-offset: 2px;
   border-color: var(--brass);
 }
 
-.option-card-title {
+.billiard-clash-host .option-card-title {
   font-weight: 700;
   font-family: var(--font-mono);
   letter-spacing: 0.06em;
@@ -469,13 +467,13 @@ input[type='text']:focus {
   margin-bottom: 0.3rem;
 }
 
-.option-card-desc {
+.billiard-clash-host .option-card-desc {
   font-size: 0.8rem;
   color: var(--brass-bright);
   opacity: 0.85;
 }
 
-.room-code-display {
+.billiard-clash-host .room-code-display {
   font-family: var(--font-mono);
   font-size: 2.2rem;
   letter-spacing: 0.12em;
@@ -485,14 +483,14 @@ input[type='text']:focus {
   border-radius: var(--radius-md);
 }
 
-.waiting-indicator {
+.billiard-clash-host .waiting-indicator {
   font-family: var(--font-mono);
   font-size: 0.8rem;
   letter-spacing: 0.1em;
   color: var(--text-muted);
 }
 
-.waiting-indicator::after {
+.billiard-clash-host .waiting-indicator::after {
   content: '…';
   animation: ellipsis-blink 1.2s steps(4) infinite;
 }
@@ -504,7 +502,7 @@ input[type='text']:focus {
   100% { content: '...'; }
 }
 
-.settings-row {
+.billiard-clash-host .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -513,20 +511,20 @@ input[type='text']:focus {
   border-bottom: 1px solid rgba(243, 237, 224, 0.06);
 }
 
-.settings-row:last-child {
+.billiard-clash-host .settings-row:last-child {
   border-bottom: none;
 }
 
-.settings-row label {
+.billiard-clash-host .settings-row label {
   font-size: 0.9rem;
 }
 
-.slider {
+.billiard-clash-host .slider {
   width: 160px;
   accent-color: var(--brass);
 }
 
-.toggle {
+.billiard-clash-host .toggle {
   width: 44px;
   height: 24px;
   border-radius: 999px;
@@ -536,7 +534,7 @@ input[type='text']:focus {
   cursor: pointer;
 }
 
-.toggle::after {
+.billiard-clash-host .toggle::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -548,23 +546,23 @@ input[type='text']:focus {
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
-.toggle.on {
+.billiard-clash-host .toggle.on {
   background: rgba(201, 162, 75, 0.25);
   border-color: var(--brass);
 }
 
-.toggle.on::after {
+.billiard-clash-host .toggle.on::after {
   transform: translateX(20px);
   background: var(--brass-bright);
 }
 
-.error-text {
+.billiard-clash-host .error-text {
   color: var(--danger);
   font-size: 0.85rem;
   min-height: 1.2em;
 }
 
-.back-link {
+.billiard-clash-host .back-link {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -581,22 +579,22 @@ input[type='text']:focus {
   transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.back-link:hover {
+.billiard-clash-host .back-link:hover {
   color: var(--text-primary);
   border-color: var(--brass);
   box-shadow: 0 0 0 1px rgba(201, 162, 75, 0.25), 0 4px 14px rgba(201, 162, 75, 0.18);
 }
 
-.back-link:active {
+.billiard-clash-host .back-link:active {
   transform: translateY(1px) scale(0.98);
 }
 
-.back-link:focus-visible {
+.billiard-clash-host .back-link:focus-visible {
   outline: 2px solid var(--brass-bright);
   outline-offset: 2px;
 }
 
-.how-to-content {
+.billiard-clash-host .how-to-content {
   text-align: left;
   max-height: 50vh;
   overflow-y: auto;
@@ -605,17 +603,17 @@ input[type='text']:focus {
   line-height: 1.6;
 }
 
-.how-to-content h3 {
+.billiard-clash-host .how-to-content h3 {
   color: var(--text-primary);
   font-size: 1.05rem;
   margin: 1.2rem 0 0.4rem;
 }
 
-.how-to-content h3:first-child {
+.billiard-clash-host .how-to-content h3:first-child {
   margin-top: 0;
 }
 
-.control-list {
+.billiard-clash-host .control-list {
   display: grid;
   grid-template-columns: auto 1fr;
   row-gap: 0.7rem;
@@ -623,7 +621,7 @@ input[type='text']:focus {
   align-items: center;
 }
 
-.keycap {
+.billiard-clash-host .keycap {
   justify-self: start;
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -638,47 +636,47 @@ input[type='text']:focus {
   white-space: nowrap;
 }
 
-.control-desc {
+.billiard-clash-host .control-desc {
   color: var(--text-muted);
   font-size: 0.88rem;
 }
 
-.menu-panel--wide {
+.billiard-clash-host .menu-panel--wide {
   width: min(560px, 92vw);
 }
 
-.credits-content {
+.billiard-clash-host .credits-content {
   text-align: left;
   color: var(--text-muted);
   font-size: 0.9rem;
   line-height: 1.7;
 }
 
-.credits-game-name {
+.billiard-clash-host .credits-game-name {
   font-family: var(--font-display);
   font-size: 1.8rem;
   color: var(--text-primary);
   margin-bottom: 0.6rem;
 }
 
-.credits-divider {
+.billiard-clash-host .credits-divider {
   height: 1px;
   margin: 1.4rem 0;
   background: linear-gradient(90deg, rgba(201, 162, 75, 0.5), rgba(201, 162, 75, 0));
 }
 
-.credits-signature {
+.billiard-clash-host .credits-signature {
   color: var(--text-primary);
   font-size: 0.95rem;
   margin-bottom: 0.5rem;
 }
 
-.credits-author {
+.billiard-clash-host .credits-author {
   color: var(--brass-bright);
   font-weight: 600;
 }
 
-.credits-tagline {
+.billiard-clash-host .credits-tagline {
   font-family: var(--font-display);
   font-size: 1.15rem;
   letter-spacing: 0.08em;
@@ -687,31 +685,31 @@ input[type='text']:focus {
 }
 
 @media (max-width: 640px) {
-  .option-grid {
+  .billiard-clash-host .option-grid {
     grid-template-columns: 1fr;
   }
-  .hud-player {
+  .billiard-clash-host .hud-player {
     min-width: 80px;
     padding: 0.3rem 0.5rem;
   }
-  .hud-name {
+  .billiard-clash-host .hud-name {
     font-size: 0.8rem;
   }
 }
 
-/* ---------- End-game result modal ---------- */
+.billiard-clash-host /* ---------- End-game result modal ---------- */
 .result-modal {
   position: relative;
   overflow: hidden;
 }
 
-.modal-result-detail {
+.billiard-clash-host .modal-result-detail {
   color: var(--text-muted);
   font-size: 0.9rem;
   margin: -0.8rem 0 1.2rem;
 }
 
-.hud-banner--neutral {
+.billiard-clash-host .hud-banner--neutral {
   color: var(--brass-bright);
   display: flex;
   align-items: center;
@@ -719,14 +717,14 @@ input[type='text']:focus {
   gap: 0.6rem;
 }
 
-.confetti-layer {
+.billiard-clash-host .confetti-layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
 
-.confetti-piece {
+.billiard-clash-host .confetti-piece {
   position: absolute;
   top: -14px;
   width: 8px;
@@ -751,16 +749,16 @@ input[type='text']:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .confetti-piece {
+  .billiard-clash-host .confetti-piece {
     animation: none;
     display: none;
   }
 }
 
-.billiard-clash-host .game-screen{height:clamp(520px,76vh,860px);min-height:520px;max-height:860px;border-radius:18px;overflow:hidden}
-.billiard-clash-host .game-canvas-wrap{min-height:0}
-.billiard-clash-host #table-canvas{touch-action:none}
+.billiard-clash-host .game-screen {height:clamp(520px,76vh,860px);min-height:520px;max-height:860px;border-radius:18px;overflow:hidden}
+.billiard-clash-host .game-canvas-wrap {min-height:0}
+.billiard-clash-host #table-canvas {touch-action:none}
 @media(max-width:640px){.billiard-clash-host .game-screen{height:calc(100dvh - 150px);min-height:480px}.billiard-clash-host .game-hud{padding:.55rem .65rem}.billiard-clash-host .hud-player{min-width:0;padding:.3rem .45rem}.billiard-clash-host .hud-name{font-size:.78rem}.billiard-clash-host .hud-turn-indicator{font-size:.68rem}.billiard-clash-host .eyebrow{font-size:.58rem}.billiard-clash-host .hud-power{gap:.35rem}}
 
-.billiard-clash-host .option-card--selected{border-color:var(--brass-bright);background:linear-gradient(145deg,rgba(201,162,75,.2),var(--bg-panel-raised));box-shadow:inset 0 0 0 1px rgba(227,194,115,.4),0 8px 22px rgba(201,162,75,.12)}
-.billiard-clash-host .menu-panel h2{color:var(--text-primary)}
+.billiard-clash-host .option-card--selected {border-color:var(--brass-bright);background:linear-gradient(145deg,rgba(201,162,75,.2),var(--bg-panel-raised));box-shadow:inset 0 0 0 1px rgba(227,194,115,.4),0 8px 22px rgba(201,162,75,.12)}
+.billiard-clash-host .menu-panel h2 {color:var(--text-primary)}
