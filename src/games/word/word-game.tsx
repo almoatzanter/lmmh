@@ -330,7 +330,7 @@ function WordSession({ mode, length, difficulty, daily, onFreePlay }: { mode: Mo
         <h3>توزيع محاولات الفوز</h3><div className="word-distribution">{store.stats.distribution.map((count, i) => <div key={i}><span>{i + 1}</span><div><span style={{ width: `${count ? Math.max(8, count / Math.max(1, ...store.stats.distribution) * 100) : 0}%` }} /></div><b>{count}</b></div>)}</div>
         <small>محفوظة على هذا الجهاز فقط · السلسلة هي جولات الفوز المتتالية</small>
       </section>}
-      {over && <section className="word-result" aria-label="نتيجة الجولة"><h3>{won ? "كلمة واحدة… وانتصار جديد!" : "كل محاولة تعلّمك شيئاً"}</h3><strong>{score} <small>نقطة</small></strong><p>النقاط حسب المحاولات والصعوبة والوقت؛ التلميح يقللها.</p>
+      {over && <section className="word-result" role="region" aria-label="نتيجة الجولة"><h3>{won ? "كلمة واحدة… وانتصار جديد!" : "كل محاولة تعلّمك شيئاً"}</h3><strong>{score} <small>نقطة</small></strong><p>النقاط حسب المحاولات والصعوبة والوقت؛ التلميح يقللها.</p>
         <button type="button" className="primary-button" onClick={async () => {
           const text = shareWordResult(rows, answer, won, daily ? `تحدي ${dailyKey.slice(0, 10)}` : "تخمين الكلمات", score);
           try { await navigator.clipboard.writeText(text); setMessage("تم نسخ النتيجة دون كشف الكلمة."); }

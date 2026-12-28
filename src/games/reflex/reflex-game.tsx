@@ -18,8 +18,15 @@ export default function ReflexGame() {
 
   // تحميل أفضل رقم محفوظ
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) setBestTime(Number(saved));
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const parsed = saved === null ? null : Number(saved);
+      if (parsed !== null && Number.isFinite(parsed) && parsed > 0) {
+        setBestTime(parsed);
+      }
+    } catch {
+      // Storage can be unavailable in private browsing or restricted contexts.
+    }
     return () => clearTimer();
   }, []);
 
@@ -33,7 +40,11 @@ export default function ReflexGame() {
   const saveBest = (ms: number) => {
     if (bestTime === null || ms < bestTime) {
       setBestTime(ms);
-      localStorage.setItem(STORAGE_KEY, String(ms));
+      try {
+        localStorage.setItem(STORAGE_KEY, String(ms));
+      } catch {
+        // Keep the current session playable even when persistence is blocked.
+      }
     }
   };
 
@@ -125,7 +136,7 @@ export default function ReflexGame() {
         return {
           bg: "bg-slate-900 hover:bg-slate-800 border-slate-700",
           title: "اضغط للبدء",
-          subtitle: "عندما يتحول اللون إلى الأخضر اضغط بأسرع وقت ممكن",
+          subtitle: "عندما يتحول اللون إلى الأخضر اضغط بالماوس أو Space / Enter",
         };
       case "waiting":
         return {
@@ -174,7 +185,7 @@ export default function ReflexGame() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Zap className="w-6 h-6 text-emerald-400" />
-          <h1 className="text-2xl font-bold tracking-tight">نبضة | Reflex</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">نبضة | Reflex</h1>
         </div>
 
         <div className="flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl text-sm">
@@ -213,7 +224,8 @@ export default function ReflexGame() {
       {/* مساحة اللعب الرئيسية */}
       <button
         type="button"
-        onPointerDown={handleAreaClick}
+        onClick={handleAreaClick}
+        aria-keyshortcuts="Space Enter"
         className={`w-full h-72 sm:h-80 rounded-2xl border-2 transition-all duration-100 flex flex-col items-center justify-center text-center p-6 cursor-pointer shadow-xl active:scale-[0.99] touch-manipulation ${screen.bg}`}
       >
         <span className="text-4xl sm:text-5xl font-extrabold mb-3" dir="ltr">

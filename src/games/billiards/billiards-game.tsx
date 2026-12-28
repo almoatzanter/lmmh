@@ -96,25 +96,32 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
       c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.fillStyle="#050b08";c.fill();c.restore();
       c.save();c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.clip();
       const base=b.id===0?"#fff":BALL_COLORS[b.id]||"#fff";
-      const grad=c.createRadialGradient(b.x-r*.42,b.y-r*.48,1,b.x+r*.18,b.y+r*.24,r*1.28);
-      grad.addColorStop(0,"#ffffff");grad.addColorStop(.16,b.id===0?"#fff":base);
-      grad.addColorStop(.66,base);grad.addColorStop(1,"#090d0d");
+      const striped=isStripe(b.id);
+      const sphereBase=striped?"#fffdf5":base;
+      const grad=c.createRadialGradient(b.x-r*.42,b.y-r*.48,1,b.x+r*.2,b.y+r*.28,r*1.3);
+      grad.addColorStop(0,"#ffffff");grad.addColorStop(.14,sphereBase);
+      grad.addColorStop(.72,sphereBase);grad.addColorStop(1,"#111715");
       c.fillStyle=grad;c.fillRect(b.x-r,b.y-r,r*2,r*2);
-      if(isStripe(b.id)){
-        c.fillStyle="#fffdf5";c.fillRect(b.x-r,b.y-r*.48,r*2,r*.96);
-        c.fillStyle=base;c.fillRect(b.x-r,b.y-r*.23,r*2,r*.46);
+      if(striped){
+        const band=c.createLinearGradient(0,b.y-r*.34,0,b.y+r*.34);
+        band.addColorStop(0,"#6b6255");band.addColorStop(.2,base);
+        band.addColorStop(.5,base);band.addColorStop(.82,base);band.addColorStop(1,"#554b42");
+        c.fillStyle=band;c.fillRect(b.x-r,b.y-r*.32,r*2,r*.64);
       }
+      const edge=c.createRadialGradient(b.x-r*.32,b.y-r*.38,r*.18,b.x,b.y,r*1.08);
+      edge.addColorStop(0,"#ffffff00");edge.addColorStop(.72,"#00000000");edge.addColorStop(1,"#00000080");
+      c.fillStyle=edge;c.fillRect(b.x-r,b.y-r,r*2,r*2);
       const shine=c.createRadialGradient(b.x-r*.42,b.y-r*.48,.2,b.x-r*.25,b.y-r*.28,r*.68);
-      shine.addColorStop(0,"#ffffffb8");shine.addColorStop(.35,"#ffffff38");shine.addColorStop(1,"#ffffff00");
+      shine.addColorStop(0,"#ffffffd8");shine.addColorStop(.35,"#ffffff4a");shine.addColorStop(1,"#ffffff00");
       c.fillStyle=shine;c.fillRect(b.x-r,b.y-r,r*2,r*2);
       c.restore();
       if(b.id>0){
-        c.beginPath();c.arc(b.x,b.y,4.9,0,Math.PI*2);c.fillStyle="#fffdf4";c.fill();
-        c.strokeStyle="#17171755";c.lineWidth=.6;c.stroke();
-        c.fillStyle="#171717";c.font="bold 6.7px Arial";c.textAlign="center";c.textBaseline="middle";
+        c.beginPath();c.arc(b.x,b.y,r*.36,0,Math.PI*2);c.fillStyle="#fffdf4";c.fill();
+        c.strokeStyle="#17171770";c.lineWidth=.7;c.stroke();
+        c.fillStyle="#171717";c.font="bold "+Math.max(7,r*.72)+"px Arial";c.textAlign="center";c.textBaseline="middle";
         c.fillText(String(b.id),b.x,b.y+.3);
       }
-      c.beginPath();c.arc(b.x-r*.36,b.y-r*.4,2.3,0,Math.PI*2);
+      c.beginPath();c.arc(b.x-r*.36,b.y-r*.4,2.1,0,Math.PI*2);
       c.fillStyle="#ffffffd9";c.fill();
     });
     if(game.ballInHand){c.save();c.fillStyle="#fff";c.font="bold 13px sans-serif";c.textAlign="center";c.fillText("اختر مكان الكرة البيضاء",350,18);c.restore();}
@@ -177,7 +184,7 @@ export function BilliardsGame({ mode }: { mode: Mode }) {
   return <section className="pool-game" dir="rtl">
     <div className="pool-heading"><div><span className="pool-kicker">ثماني كرات · 8 BALL</span><h3>طاولة البلياردو</h3></div><button className="pool-new-game" onClick={reset}>لعبة جديدة ↻</button></div>
     <div className="pool-score-row">{playerPanel(0)}{playerPanel(1)}</div>
-    <canvas className="pool-canvas" ref={canvas} width={700} height={400} aria-label="طاولة بلياردو ثماني كرات" onPointerDown={(e:PointerEvent<HTMLCanvasElement>)=>{if(running.current||over||(mode==="computer"&&turn===1))return;const p=pointerPosition(e);pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);if(game.ballInHand){placingCue.current=true;return;}aimRef.current=p;setAim(p);}} onPointerMove={(e:PointerEvent<HTMLCanvasElement>)=>{if(pointer.current!==e.pointerId||running.current||over)return;const p=pointerPosition(e);if(placingCue.current){placeCueBall(balls.current,p.x,p.y,game.ballInHandBehindHeadString);draw();return;}if(game.ballInHand)return;aimRef.current=p;setAim(p);}} onPointerUp={(e:PointerEvent<HTMLCanvasElement>)=>{if(placingCue.current){placeFromPointer(pointerPosition(e));placingCue.current=false;}pointer.current=null;}} onPointerCancel={()=>{placingCue.current=false;pointer.current=null;}} />
+    <canvas className="pool-canvas" ref={canvas} width={700} height={400} tabIndex={0} role="application" aria-label="طاولة بلياردو. استخدم الأسهم للتصويب والمسافة أو Enter للضرب." onKeyDown={(e)=>{if(running.current||over||(mode==="computer"&&turn===1))return;if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();const step=14;const next={x:Math.max(12,Math.min(688,aimRef.current.x+(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0))),y:Math.max(12,Math.min(388,aimRef.current.y+(e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0)))};aimRef.current=next;setAim(next);}else if(e.key===" "||e.key==="Enter"){e.preventDefault();if(game.ballInHand)placeFromPointer(aimRef.current);else shoot(aimRef.current);}}} onPointerDown={(e:PointerEvent<HTMLCanvasElement>)=>{if(running.current||over||(mode==="computer"&&turn===1))return;const p=pointerPosition(e);pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);if(game.ballInHand){placingCue.current=true;return;}aimRef.current=p;setAim(p);}} onPointerMove={(e:PointerEvent<HTMLCanvasElement>)=>{if(pointer.current!==e.pointerId||running.current||over)return;const p=pointerPosition(e);if(placingCue.current){placeCueBall(balls.current,p.x,p.y,game.ballInHandBehindHeadString);draw();return;}if(game.ballInHand)return;aimRef.current=p;setAim(p);}} onPointerUp={(e:PointerEvent<HTMLCanvasElement>)=>{if(placingCue.current){placeFromPointer(pointerPosition(e));placingCue.current=false;}pointer.current=null;}} onPointerCancel={()=>{placingCue.current=false;pointer.current=null;}} />
     <div className={`pool-status ${game.foul?"has-foul":""} ${over?"is-over":""}`} role="status">{over?`🏆 ${playerName(game.winner!)} يفوز — ${game.winReason}`:game.ballInHand?"🎯 كرة في اليد: اضغط على مكان صالح لوضع الكرة البيضاء.":message}</div>
     <div className="game-actions pool-controls"><label className="slider-label">قوة الضربة {power}%<input type="range" min="10" max="100" value={power} disabled={moving||over||game.ballInHand||(mode==="computer"&&turn===1)} onChange={(e:ChangeEvent<HTMLInputElement>)=>setPower(Number(e.target.value))}/></label><button className="primary-button" disabled={moving||over||game.ballInHand||(mode==="computer"&&turn===1)} onClick={()=>shoot()}>اضرب الكرة 🎱</button></div>
     <p className="rules-note pool-rules">أسقط كرات مجموعتك (السادة أو المخططة) أولاً، ثم أدخل الكرة السوداء رقم ٨ للفوز.<br/>الخطأ يمنح الخصم الكرة البيضاء في اليد؛ وإدخال السوداء مبكراً يعني خسارة المباراة.</p>

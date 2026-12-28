@@ -58,7 +58,7 @@ export function RacingGame() {
   useEffect(() => {
     const canvas = canvasRef.current, ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    let raf = 0, last = 0, spawnClock = 0, scoreClock = 0;
+    let raf = 0, last = 0, spawnClock = 0, scoreClock = 0, nitroUiClock = 0;
     const laneX = [130, 240, 350];
     const round = (x:number,y:number,w:number,h:number,r:number) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
     const glow = (x:number,y:number,r:number,color:string,blur:number) => { ctx.save(); ctx.shadowColor=color; ctx.shadowBlur=blur; ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.restore(); };
@@ -95,6 +95,8 @@ export function RacingGame() {
         g.frame++; g.road += (g.speed*(g.nitroOn?1.55:1))*dt;
         g.speed=Math.min(620,330+g.score*1.5);
         if(g.nitroOn && g.nitro>0){g.nitro=Math.max(0,g.nitro-35*dt);} else {g.nitro=Math.min(100,g.nitro+9*dt);}
+        if (g.nitro <= 0) g.nitroOn = false;
+        if (time - nitroUiClock >= 120) { nitroUiClock = time; setNitro(Math.round(g.nitro)); }
         spawnClock+=dt; scoreClock+=dt;
         if(spawnClock>Math.max(.48,1.12-g.score/1800)){spawnClock=0; const lane=Math.floor(Math.random()*3); g.obstacles.push({lane,y:-110,kind:Math.random()>.2?"car":"cone",color:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)] ?? "#ff4d6d"});}
         g.obstacles.forEach(o=>o.y+=(g.speed*(g.nitroOn?1.35:1))*dt);
@@ -134,10 +136,10 @@ export function RacingGame() {
       const vignette=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,490);vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.55)");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
       if(g.nitroOn && active){for(let i=0;i<14;i++){const x=(i*43+g.frame*17)%W;ctx.strokeStyle="rgba(88,235,255,.35)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,Math.random()*H);ctx.lineTo(x,Math.random()*H+65);ctx.stroke();}}
       if(g.flash>0){ctx.fillStyle=`rgba(255,35,82,${g.flash})`;ctx.fillRect(0,0,W,H);}
-      raf=requestAnimationFrame(render);
+      if (active || g.particles.length > 0) raf = requestAnimationFrame(render);
     };
     raf=requestAnimationFrame(render);return()=>cancelAnimationFrame(raf);
-  }, []);
+  }, [status]);
 
   const shownLives = "♥".repeat(Math.max(0,lives));
   return <section className="racing-game racing-premium" dir="rtl">
