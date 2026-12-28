@@ -175,7 +175,7 @@ export class GameScreen {
     this.shoot();
   }
 
-  private enterRepositionMode = () => {
+  private enterتغيير المكانMode = () => {
     if (!this.canInteractWithTable() || this.ballInHandStage !== 'aiming') return;
     this.ballInHandStage = 'placing';
     if (this.committedCueBallPlacement) this.updatePlacementPreview(this.committedCueBallPlacement);
@@ -225,7 +225,9 @@ export class GameScreen {
     this.session.submitShot({
       direction: this.aimDirection,
       power: this.power,
-      cueBallPlacement: state.ballInHand ? Vec2.clone(this.committedCueBallPlacement!) : undefined,
+      ...(state.ballInHand && this.committedCueBallPlacement
+        ? { cueBallPlacement: Vec2.clone(this.committedCueBallPlacement) }
+        : {}),
     });
     this.power = SHOT_POWER.DEFAULT;
     this.ballInHandStage = null;
@@ -250,11 +252,11 @@ export class GameScreen {
   private renderPauseMenu(): void {
     this.overlayEl.innerHTML = `
       <div class="modal panel screen-enter">
-        <div class="eyebrow">Paused</div>
-        <h2>PAUSED</h2>
+        <div class="eyebrow">متوقف مؤقتًا</div>
+        <h2>اللعبة متوقفة مؤقتًا</h2>
         <div class="modal-actions">
-          <button class="btn btn-primary" id="resume-btn">Resume</button>
-          <button class="btn btn-secondary" id="mainmenu-btn">Main Menu</button>
+          <button class="btn btn-primary" id="resume-btn">متابعة</button>
+          <button class="btn btn-secondary" id="mainmenu-btn">القائمة الرئيسية</button>
         </div>
         <p class="modal-note">${this.session.mode === 'online' ? 'One player cannot restart an online match unilaterally.' : ''}</p>
       </div>
@@ -303,11 +305,11 @@ export class GameScreen {
     this.overlayEl.innerHTML = `
       <div class="modal panel screen-enter result-modal">
         ${iWon ? '<div class="confetti-layer" id="confetti"></div>' : ''}
-        <h2 class="result-title">${iWon ? '🏆 YOU WIN' : 'YOU LOSE'}</h2>
+        <h2 class="result-title">${iWon ? '🏆 فزت!' : 'خسرت'}</h2>
         ${winner && loser ? `<p class="modal-result-detail">${escapeHtml(winner.name)} defeated ${escapeHtml(loser.name)}</p>` : ''}
         <div class="modal-actions">
-          <button class="btn btn-primary" id="rematch-btn">${this.session.mode === 'online' ? 'Request Rematch' : 'Play Again'}</button>
-          <button class="btn btn-secondary" id="mainmenu-btn">Main Menu</button>
+          <button class="btn btn-primary" id="rematch-btn">${this.session.mode === 'online' ? 'طلب إعادة المباراة' : 'العب مجددًا'}</button>
+          <button class="btn btn-secondary" id="mainmenu-btn">القائمة الرئيسية</button>
         </div>
         <p class="modal-note" id="rematch-note"></p>
       </div>
@@ -315,7 +317,7 @@ export class GameScreen {
     this.overlayEl.querySelector('#rematch-btn')!.addEventListener('click', () => {
       this.session.requestRematch();
       const note = this.overlayEl.querySelector('#rematch-note');
-      if (note && this.session.mode === 'online') note.textContent = 'Waiting for opponent to agree…';
+      if (note && this.session.mode === 'online') note.textContent = 'بانتظار موافقة الخصم…';
     });
     this.overlayEl.querySelector('#mainmenu-btn')!.addEventListener('click', () => this.exitToMenu());
 
@@ -360,26 +362,26 @@ export class GameScreen {
     const gameOver = state.phase === 'game_over';
 
     const statusLabel: Record<string, string> = {
-      connected: 'CONNECTED',
-      connecting: 'CONNECTING…',
-      opponent_disconnected: 'OPPONENT DISCONNECTED',
-      reconnecting: 'RECONNECTING…',
+      connected: 'متصل',
+      connecting: 'جارٍ الاتصال…',
+      opponent_disconnected: 'OPPONENT DISمتصل',
+      reconnecting: 'REجارٍ الاتصال…',
     };
 
     const turnLabel = gameOver
-      ? 'GAME OVER'
+      ? 'انتهت المباراة'
       : myTurn
-        ? 'YOUR TURN'
+        ? 'دورك'
         : this.session.mode === 'vs_computer'
-          ? 'COMPUTER THINKING…'
-          : 'OPPONENT TURN';
+          ? 'الكمبيوتر يفكر…'
+          : 'دور الخصم';
 
     let placementBanner = '';
     if (!gameOver && state.ballInHand && myTurn) {
       if (this.ballInHandStage === 'placing') {
-        placementBanner = `<div class="hud-banner">BALL IN HAND — move the mouse and click to place the cue ball${this.isPlacementRestricted(state) ? ' (behind the head string)' : ''}</div>`;
+        placementBanner = `<div class="hud-banner">الكرة البيضاء بيدك — حرّك المؤشر واضغط لتحديد مكان الكرة البيضاء${this.isPlacementRestricted(state) ? ' (خلف خط البداية)' : ''}</div>`;
       } else if (this.ballInHandStage === 'aiming') {
-        placementBanner = `<div class="hud-banner hud-banner--neutral">BALL IN HAND — positioned. <button class="btn btn-ghost btn-small" id="reposition-btn">Reposition</button></div>`;
+        placementBanner = `<div class="hud-banner hud-banner--neutral">الكرة البيضاء بيدك — تم تحديد المكان. <button class="btn btn-ghost btn-small" id="reposition-btn">تغيير المكان</button></div>`;
       }
     }
 
@@ -398,7 +400,7 @@ export class GameScreen {
       <div class="hud-row hud-row--secondary">
         ${this.session.mode === 'online' ? `<div class="hud-status">${statusLabel[status]}</div>` : ''}
         <div class="hud-power">
-          <span class="eyebrow">Shot Power</span>
+          <span class="eyebrow">قوة الضربة</span>
           <div class="power-bar"><div class="power-bar-fill" style="width:${this.power}%"></div></div>
           <span class="power-value">${Math.round(this.power)}%</span>
         </div>
@@ -409,7 +411,7 @@ export class GameScreen {
       ${placementBanner}
     `;
     this.hudEl.querySelector('#pause-btn')?.addEventListener('click', () => this.togglePause());
-    this.hudEl.querySelector('#reposition-btn')?.addEventListener('click', this.enterRepositionMode);
+    this.hudEl.querySelector('#reposition-btn')?.addEventListener('click', this.enterتغيير المكانMode);
   }
 
   private loop = (now: number) => {
