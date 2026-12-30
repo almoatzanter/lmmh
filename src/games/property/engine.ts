@@ -43,7 +43,7 @@ const finish=(s:GameState):GameState=>({...s,rolled:false,turn:(1-s.turn) as Own
 export function roll(state:GameState):GameState {
  if(state.rolled||state.winner!==null||state.auction!==null)return state;
  const p=state.turn,d1=1+Math.floor(Math.random()*6),d2=1+Math.floor(Math.random()*6),steps=d1+d2;
- const next:GameState={...state,positions:[...state.positions],cash:[...state.cash],dice:[d1,d2],rolled:true};
+ const next:GameState={...state,positions:[...state.positions] as [number,number],cash:[...state.cash] as [number,number],dice:[d1,d2],rolled:true};
  if(next.jailed[p]>0){next.jailed[p]--;if(d1!==d2&&next.jailed[p]>0){next.message="لم تحصل على رقمين متطابقين؛ انتهى دورك في السجن.";return finish(next);}next.jailed[p]=0;next.message="خرجت من السجن!";if(d1!==d2)return finish(next);}
  const old=next.positions[p],dest=(old+steps)%40;
  if(old+steps>=40)next.cash[p]+=200;
