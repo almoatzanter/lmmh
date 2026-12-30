@@ -1,425 +1,86 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { playSound } from "../../lib/game-audio";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useResultSound } from "../../hooks/use-game-sound";
-import { bestTankAim, tankTrajectory } from "./rules";
+import { playSound } from "../../lib/game-audio";
 import type { Mode } from "../types";
 
-type Point = { x: number; y: number };
-type Aim = { angle: number; power: number };
-
-const INITIAL_HP = 100;
-const GROUND_Y = 335;
-const TANK_POSITIONS = [80, 720] as const;
-const STEP_MS = 18;
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
+type Direction = "up" | "down" | "left" | "right";
+type Tank = { x:number;y:number;dir:Direction;speed:number;cooldown:number;player:number;color:string;alive:boolean;ai?:boolean };
+type Bullet = {x:number;y:number;vx:number;vy:number;owner:number;life:number};
+type GameState = {map:number[][];tanks:Tank[];bullets:Bullet[];score:number;lives:number[];remaining:number;over:boolean;won:boolean;tick:number;kills:number};
+const SIZE=32,COLS=13,ROWS=13,W=SIZE*COLS,H=SIZE*ROWS;
+const DIRS:Record<Direction,[number,number]>={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
+function makeMap(stage:number){
+ const m=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+ for(let x=0;x<COLS;x++){m[0][x]=2;m[ROWS-1][x]=2;}
+ for(let y=0;y<ROWS;y++){m[y][0]=2;m[y][COLS-1]=2;}
+ const layouts=[
+ [[3,2,1],[4,2,1],[8,2,1],[9,2,1],[2,4,1],[3,4,1],[9,4,1],[10,4,1],[5,6,2],[6,6,2],[7,6,2],[2,8,1],[3,8,1],[9,8,1],[10,8,1],[4,10,1],[8,10,1]],
+ [[2,2,1],[3,2,1],[9,2,1],[10,2,1],[5,3,2],[7,3,2],[2,5,1],[10,5,1],[4,6,1],[5,6,1],[7,6,1],[8,6,1],[2,8,1],[10,8,1],[5,9,2],[7,9,2]],
+ [[3,2,2],[4,2,2],[8,2,2],[9,2,2],[2,4,1],[5,4,1],[7,4,1],[10,4,1],[3,6,1],[4,6,1],[8,6,1],[9,6,1],[2,8,2],[5,8,1],[7,8,1],[10,8,2],[5,10,1],[7,10,1]]
+ ];
+ for(const [x,y,t] of layouts[(stage-1)%3])m[y][x]=t;
+ m[11][5]=1;m[11][7]=1;m[12][5]=1;m[12][7]=1;m[11][6]=0;m[12][6]=0;return m;
 }
-
-export function TankGame({ mode }: { mode: Mode }) {
-  const [turn, setTurn] = useState(0);
-  const [difficulty, setDifficulty] = useState<"easy" | "normal" | "hard">("normal");
-  const [health, setHealth] = useState<[number, number]>([INITIAL_HP, INITIAL_HP]);
-  const [aims, setAims] = useState<[Aim, Aim]>([
-    { angle: 45, power: 50 },
-    { angle: 45, power: 50 },
-  ]);
-  const [shot, setShot] = useState<Point | null>(null);
-  const [trail, setTrail] = useState<Point[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("اضبط الزاوية والقوة، ثم أطلق!");
-  const [impact, setImpact] = useState<Point | null>(null);
-
-  const flightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const impactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const aiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const runIdRef = useRef(0);
-
-  const over = health[0] <= 0 || health[1] <= 0;
-  const activeAim = aims[turn] ?? aims[0];
-  const isAiTurn = mode === "computer" && turn === 1;
-  const controlsDisabled = busy || over || isAiTurn;
-
-  const loserIsPlayerOne = health[0] <= 0;
-  useResultSound(over, mode === "computer" ? loserIsPlayerOne : false);
-
-  const clearAllTimers = useCallback(() => {
-    runIdRef.current += 1;
-    if (flightTimer.current) {
-      clearTimeout(flightTimer.current);
-      flightTimer.current = null;
-    }
-    if (impactTimer.current) {
-      clearTimeout(impactTimer.current);
-      impactTimer.current = null;
-    }
-    if (aiTimer.current) {
-      clearTimeout(aiTimer.current);
-      aiTimer.current = null;
-    }
-  }, []);
-
-  useEffect(() => clearAllTimers, [clearAllTimers]);
-
-  const resetMatch = useCallback(
-    (nextMessage = "اضبط الزاوية والقوة، ثم أطلق!") => {
-      clearAllTimers();
-      setTurn(0);
-      setHealth([INITIAL_HP, INITIAL_HP]);
-      setAims([
-        { angle: 45, power: 50 },
-        { angle: 45, power: 50 },
-      ]);
-      setShot(null);
-      setTrail([]);
-      setImpact(null);
-      setBusy(false);
-      setMessage(nextMessage);
-    },
-    [clearAllTimers],
-  );
-
-  useEffect(() => {
-    resetMatch();
-  }, [mode, resetMatch]);
-
-  const updateActiveAim = useCallback(
-    (patch: Partial<Aim>) => {
-      if (controlsDisabled) return;
-      setAims((prev) => {
-        const current = prev[turn] ?? { angle: 45, power: 50 };
-        const next: Aim = {
-          angle: clamp(patch.angle ?? current.angle, 10, 80),
-          power: clamp(patch.power ?? current.power, 15, 100),
-        };
-        return turn === 0 ? [next, prev[1]] : [prev[0], next];
-      });
-    },
-    [controlsDisabled, turn],
-  );
-
-  const fire = useCallback(
-    (shooterTurn = turn, aim: Aim = aims[shooterTurn] ?? { angle: 45, power: 50 }) => {
-      if (busy || over) return;
-
-      clearAllTimers();
-      const runId = runIdRef.current;
-
-      playSound("fire");
-      setBusy(true);
-      setImpact(null);
-      setTrail([]);
-
-      const shooterX = shooterTurn === 0 ? TANK_POSITIONS[0] : TANK_POSITIONS[1];
-      const rawPath = tankTrajectory(aim.angle, aim.power, shooterTurn);
-      const path: Point[] = rawPath.length > 0 ? rawPath : [{ x: shooterX, y: 300 }];
-
-
-      let i = 0;
-      const step = () => {
-        if (runId !== runIdRef.current) return;
-
-        const point = path[i];
-        if (point && point.y < GROUND_Y) {
-          setShot(point);
-          setTrail((prev) => [...prev.slice(-16), point]);
-          i += 1;
-          flightTimer.current = setTimeout(step, STEP_MS);
-          return;
-        }
-        const hit: Point = point ?? path[path.length - 1] ?? { x: shooterX, y: 300 };
-        const targetIndex = shooterTurn === 0 ? 1 : 0;
-        const targetX = TANK_POSITIONS[targetIndex];
-        const dist = Math.hypot(hit.x - targetX, hit.y - 330);
-        const damage = dist < 32 ? 40 : dist < 75 ? 25 : dist < 115 ? 10 : 0;
-
-        setShot(null);
-        setImpact(hit);
-        playSound("explosion");
-
-        setHealth((prev) => {
-          const nextHp: [number, number] = [...prev] as [number, number];
-          nextHp[targetIndex] = Math.max(0, nextHp[targetIndex] - damage);
-          return nextHp;
-        });
-
-        setMessage(
-          damage
-            ? `🎯 إصابة! ضرر ${damage} على ${targetIndex === 0 ? "اللاعب الأول" : mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}.`
-            : "لم تصب الهدف، جرّب قوة أو زاوية أخرى.",
-        );
-        setBusy(false);
-        setTurn(targetIndex);
-
-        impactTimer.current = setTimeout(() => {
-          if (runId !== runIdRef.current) return;
-          setImpact(null);
-          setTrail([]);
-        }, 650);
-      };
-
-      step();
-    },
-    [aims, busy, clearAllTimers, mode, over, turn],
-  );
-
-  useEffect(() => {
-    if (!isAiTurn || busy || over) return;
-
-    const target = bestTankAim(1);
-    const spread = difficulty === "easy" ? { angle: 7, power: 12 } : difficulty === "hard" ? { angle: 1, power: 2 } : { angle: 3, power: 5 };
-    const aiAngle = clamp(Math.round(target.angle + (Math.random() - 0.5) * spread.angle * 2), 10, 80);
-    const aiPower = clamp(Math.round(target.power + (Math.random() - 0.5) * spread.power * 2), 15, 100);
-
-    setMessage("الكمبيوتر يضبط زاوية الإطلاق…");
-    setAims((prev) => [prev[0], { angle: aiAngle, power: aiPower }]);
-
-    aiTimer.current = setTimeout(() => {
-      fire(1, { angle: aiAngle, power: aiPower });
-    }, 950);
-
-    return () => {
-      if (aiTimer.current) {
-        clearTimeout(aiTimer.current);
-        aiTimer.current = null;
-      }
-    };
-  }, [busy, difficulty, fire, isAiTurn, over]);
-
-  const trailPoints = useMemo(
-    () => trail.map((p) => `${p.x},${p.y}`).join(" "),
-    [trail],
-  );
-
-  const winnerLabel =
-    health[0] === 0
-      ? mode === "computer"
-        ? "الكمبيوتر"
-        : "اللاعب الثاني"
-      : "اللاعب الأول";
-
-  return (
-    <div>
-      <div className="tank-difficulty" role="group" aria-label="مستوى صعوبة الكمبيوتر">
-        <span>مستوى الكمبيوتر</span>
-        {([{ value: "easy", label: "سهل" }, { value: "normal", label: "متوسط" }, { value: "hard", label: "صعب" }] as const).map((item) => (
-          <button key={item.value} type="button" aria-pressed={difficulty === item.value} disabled={busy || over} onClick={() => setDifficulty(item.value)}>
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div className="score-row">
-        <span className={turn === 0 && !over ? "active-player" : ""}>
-          <span className="tank-hud-meta">
-            🟣 الأول <b>♥ {health[0]}</b>
-            <span className="tank-hp-bar" aria-hidden="true">
-              <span
-                className={`tank-hp-fill ${health[0] <= 30 ? "is-low" : ""}`}
-                style={{ width: `${health[0]}%` }}
-              />
-            </span>
-          </span>
-        </span>
-        <span className={turn === 1 && !over ? "active-player" : ""}>
-          <span className="tank-hud-meta">
-            🟠 {mode === "computer" ? "الكمبيوتر" : "الثاني"} <b>♥ {health[1]}</b>
-            <span className="tank-hp-bar" aria-hidden="true">
-              <span
-                className={`tank-hp-fill ${health[1] <= 30 ? "is-low" : ""}`}
-                style={{ width: `${health[1]}%` }}
-              />
-            </span>
-          </span>
-        </span>
-      </div>
-
-      <svg
-        viewBox="0 0 800 400"
-        className="tank-arena"
-        role="img"
-        aria-label={`ساحة الدبابات — الدور الحالي لـ ${turn === 0 ? "اللاعب الأول" : mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}`}
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (controlsDisabled) return;
-          if (e.key === "ArrowUp" || e.key === "ArrowRight") {
-            e.preventDefault();
-            updateActiveAim({ angle: activeAim.angle + 1 });
-          } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
-            e.preventDefault();
-            updateActiveAim({ angle: activeAim.angle - 1 });
-          } else if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            fire();
-          }
-        }}
-      >
-        <rect width="800" height="400" fill="var(--tank-sky)" />
-        <circle cx="640" cy="72" r="37" fill="var(--sun)" />
-        <path
-          d="M0 290L130 175 240 280 360 150 520 290 650 190 800 280V400H0Z"
-          fill="var(--tank-mountain)"
-        />
-        <path d="M0 310Q190 290 380 318T800 309V400H0Z" fill="var(--tank-ground)" />
-        <path d="M0 342H800" stroke="var(--tank-earth)" strokeWidth="22" />
-
-        {TANK_POSITIONS.map((x, i) => {
-          const tankAim = aims[i] ?? { angle: 45, power: 50 };
-          const dir = i === 0 ? 1 : -1;
-          const barrelX = dir * Math.cos((tankAim.angle * Math.PI) / 180) * 45;
-          const barrelY = -5 - Math.sin((tankAim.angle * Math.PI) / 180) * 45;
-          const isActive = turn === i && !over;
-
-          return (
-            <g key={x} transform={`translate(${x} 310)`}>
-              {isActive && (
-                <polygon
-                  points="-10,-34 10,-34 0,-20"
-                  fill={i === 0 ? "var(--violet)" : "var(--sun)"}
-                />
-              )}
-              <rect x="-33" y="15" width="66" height="20" rx="10" fill="var(--ink)" />
-              {[-22, 0, 22].map((c) => (
-                <circle key={c} cx={c} cy="25" r="6" fill="var(--muted-foreground)" />
-              ))}
-              <rect
-                x="-28"
-                y="-2"
-                width="56"
-                height="25"
-                rx="6"
-                fill={i === 0 ? "var(--primary)" : "var(--coral)"}
-              />
-              <rect
-                x="-12"
-                y="-12"
-                width="25"
-                height="18"
-                rx="5"
-                fill={i === 0 ? "var(--violet)" : "var(--sun)"}
-              />
-              <path
-                d={`M0 -5L${barrelX} ${barrelY}`}
-                stroke={i === 0 ? "var(--primary)" : "var(--coral)"}
-                strokeWidth="9"
-                strokeLinecap="round"
-              />
-            </g>
-          );
-        })}
-
-        {trail.length > 1 && <polyline className="tank-trail" points={trailPoints} />}
-        {shot && <circle cx={shot.x} cy={shot.y} r="6" fill="var(--ink)" />}
-        {impact && (
-          <g transform={`translate(${impact.x} ${Math.min(GROUND_Y, impact.y)})`}>
-            <circle className="tank-impact-ring" cx="0" cy="0" r="26" />
-            <circle className="tank-impact-core" cx="0" cy="0" r="16" />
-          </g>
-        )}
-      </svg>
-
-      <p className="game-status" role="status" aria-live="polite">
-        {over
-          ? `🏆 فاز ${winnerLabel}!`
-          : busy
-            ? "القذيفة في الطريق…"
-            : message}
-      </p>
-
-      <div className="game-actions">
-        <label className="slider-label">
-          <span className="tank-control-head">
-            <span>الزاوية {activeAim.angle}°</span>
-            <span className="tank-step-btns">
-              <button
-                type="button"
-                className="tank-step-btn"
-                aria-label="تقليل الزاوية"
-                disabled={controlsDisabled || activeAim.angle <= 10}
-                onClick={() => updateActiveAim({ angle: activeAim.angle - 1 })}
-              >
-                -
-              </button>
-              <button
-                type="button"
-                className="tank-step-btn"
-                aria-label="زيادة الزاوية"
-                disabled={controlsDisabled || activeAim.angle >= 80}
-                onClick={() => updateActiveAim({ angle: activeAim.angle + 1 })}
-              >
-                +
-              </button>
-            </span>
-          </span>
-          <input
-            type="range"
-            min="10"
-            max="80"
-            aria-label="زاوية الإطلاق"
-            value={activeAim.angle}
-            disabled={controlsDisabled}
-            onChange={(e) => updateActiveAim({ angle: Number(e.target.value) })}
-          />
-        </label>
-
-        <label className="slider-label">
-          <span className="tank-control-head">
-            <span>القوة {activeAim.power}%</span>
-            <span className="tank-step-btns">
-              <button
-                type="button"
-                className="tank-step-btn"
-                aria-label="تقليل القوة"
-                disabled={controlsDisabled || activeAim.power <= 15}
-                onClick={() => updateActiveAim({ power: activeAim.power - 2 })}
-              >
-                -
-              </button>
-              <button
-                type="button"
-                className="tank-step-btn"
-                aria-label="زيادة القوة"
-                disabled={controlsDisabled || activeAim.power >= 100}
-                onClick={() => updateActiveAim({ power: activeAim.power + 2 })}
-              >
-                +
-              </button>
-            </span>
-          </span>
-          <input
-            type="range"
-            min="15"
-            max="100"
-            aria-label="قوة الإطلاق"
-            value={activeAim.power}
-            disabled={controlsDisabled}
-            onChange={(e) => updateActiveAim({ power: Number(e.target.value) })}
-          />
-        </label>
-
-        {over ? (
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => resetMatch()}
-          >
-            إعادة اللعب 🔄
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="primary-button"
-            disabled={controlsDisabled}
-            onClick={() => fire()}
-          >
-            أطلق! 💥
-          </button>
-        )}
-      </div>
-
-      <p className="rules-note">
-        مبارزة بالدور؛ لكل دبابة ١٠٠ صحة. إصابة مباشرة −٤٠، والقذائف القريبة تسبب ضرراً أقل. زاوية
-        ٤٥° وقوة ٤٣ بداية جيدة.
-      </p>
-    </div>
-  );
+function newGame(stage:number,players:number):GameState{
+ return {map:makeMap(stage),tanks:[{x:6*SIZE+4,y:10*SIZE+4,dir:"up",speed:2.35,cooldown:0,player:0,color:"#65e6a2",alive:true},...(players===2?[{x:8*SIZE+4,y:10*SIZE+4,dir:"up" as Direction,speed:2.35,cooldown:0,player:1,color:"#63b9ff",alive:true}]:[])],bullets:[],score:0,lives:players===2?[3,3]:[3],remaining:stage===1?10:stage===2?13:16,over:false,won:false,tick:0,kills:0};
+}
+function blocked(map:number[][],x:number,y:number){
+ return [[x+5,y+5],[x+22,y+5],[x+5,y+22],[x+22,y+22]].some(([px,py])=>{const c=Math.floor(px/SIZE),r=Math.floor(py/SIZE);return r<0||c<0||r>=ROWS||c>=COLS||map[r][c]===1||map[r][c]===2;});
+}
+function fire(s:GameState,t:Tank){if(t.cooldown>0||!t.alive)return;playSound("fire");const [dx,dy]=DIRS[t.dir];s.bullets.push({x:t.x+12+dx*17,y:t.y+12+dy*17,vx:dx*5.8,vy:dy*5.8,owner:t.player,life:90});t.cooldown=24;}
+function drawTank(ctx:CanvasRenderingContext2D,t:Tank){
+ if(!t.alive)return;ctx.save();ctx.translate(t.x+16,t.y+16);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
+ ctx.fillStyle="#101820";ctx.fillRect(-14,-13,28,26);ctx.fillStyle=t.color;ctx.fillRect(-10,-11,20,22);ctx.fillStyle="#263c3a";ctx.fillRect(-5,-7,10,14);ctx.fillStyle=t.color;ctx.fillRect(-3,-17,6,17);ctx.fillStyle="#d8ffe9";ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function paint(ctx:CanvasRenderingContext2D,s:GameState){
+ ctx.fillStyle="#111c24";ctx.fillRect(0,0,W,H);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=s.map[y][x],px=x*SIZE,py=y*SIZE;
+ if(t===1){ctx.fillStyle="#a75b37";ctx.fillRect(px,py,SIZE,SIZE);ctx.fillStyle="#d68a58";ctx.fillRect(px+2,py+2,13,12);ctx.fillRect(px+17,py+17,13,13);ctx.fillStyle="#6f392b";ctx.fillRect(px+16,py+2,14,12);ctx.fillRect(px+2,py+17,13,13);}
+ if(t===2){ctx.fillStyle="#667786";ctx.fillRect(px,py,SIZE,SIZE);ctx.fillStyle="#aab8c2";ctx.fillRect(px+3,py+3,26,5);ctx.fillRect(px+3,py+15,26,5);ctx.fillStyle="#3a4a55";ctx.fillRect(px+3,py+26,26,3);}
+ if(!t){ctx.strokeStyle="rgba(255,255,255,.025)";ctx.strokeRect(px,py,SIZE,SIZE);}
+ }
+ ctx.fillStyle="#e6bd5c";ctx.fillRect(6*SIZE+4,12*SIZE+4,24,24);ctx.fillStyle="#523d25";ctx.fillRect(6*SIZE+9,12*SIZE+9,14,14);ctx.fillStyle="#f9e7a8";ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillText("★",6*SIZE+16,12*SIZE+20);
+ s.tanks.forEach(t=>drawTank(ctx,t));
+ for(const b of s.bullets){ctx.fillStyle="#fff1aa";ctx.shadowColor="#ffb84d";ctx.shadowBlur=9;ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+}
+export function TankGame({mode}:{mode:Mode}){
+ const canvas=useRef<HTMLCanvasElement>(null),state=useRef<GameState>(newGame(1,mode==="local"?2:1)),keys=useRef(new Set<string>()),raf=useRef(0);
+ const [stage,setStage]=useState(1),[hud,setHud]=useState({score:0,lives:[3],remaining:10,over:false,won:false,kills:0}),[paused,setPaused]=useState(false);
+ const [hint]=useState("احمِ القاعدة ودمّر دبابات العدو!");
+ const players=mode==="local"?2:1;
+ const finish=useCallback((s:GameState,won=false)=>{if(s.over)return;s.over=true;s.won=won;setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:true,won:s.won,kills:s.kills});},[]);
+ useResultSound(hud.over,!hud.won);
+ const restart=useCallback((next=stage)=>{state.current=newGame(next,players);setStage(next);setHud({score:0,lives:players===2?[3,3]:[3],remaining:next===1?10:next===2?13:16,over:false,won:false,kills:0});setPaused(false);},[players,stage]);
+ useEffect(()=>{restart(1);},[mode]); // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{
+ const c=canvas.current;if(!c)return;const ctx=c.getContext("2d");if(!ctx)return;
+ const loop=()=>{const s=state.current;
+ if(!paused&&!s.over){s.tick++;for(const t of s.tanks)if(t.cooldown>0)t.cooldown--;
+ s.tanks.filter(t=>!t.ai&&t.alive).forEach(t=>{
+ const p=t.player,up=p===0?["ArrowUp","KeyW"]:["KeyI"],down=p===0?["ArrowDown","KeyS"]:["KeyK"],left=p===0?["ArrowLeft","KeyA"]:["KeyJ"],right=p===0?["ArrowRight","KeyD"]:["KeyL"],shoot=p===0?["Space","Enter"]:["KeyU"];
+ let d:Direction|null=null;if(up.some(k=>keys.current.has(k)))d="up";else if(down.some(k=>keys.current.has(k)))d="down";else if(left.some(k=>keys.current.has(k)))d="left";else if(right.some(k=>keys.current.has(k)))d="right";
+ if(d){t.dir=d;const [dx,dy]=DIRS[d],nx=t.x+dx*t.speed,ny=t.y+dy*t.speed;if(!blocked(s.map,nx,ny)&&!s.tanks.some(o=>o!==t&&o.alive&&Math.hypot(nx-o.x,ny-o.y)<25)){t.x=clamp(nx,4,W-28);t.y=clamp(ny,4,H-28);}}
+ if(shoot.some(k=>keys.current.has(k)))fire(s,t);
+ });
+ if(s.remaining>0&&s.tick%100===0&&s.tanks.filter(t=>t.ai&&t.alive).length<4){const lane=[1,6,11][Math.floor(Math.random()*3)];s.tanks.push({x:lane*SIZE+4,y:SIZE+4,dir:"down",speed:1.05+Math.min(stage*.12,.5),cooldown:35,player:9,color:"#ef765f",alive:true,ai:true});s.remaining--;}
+ s.tanks.filter(t=>t.ai&&t.alive).forEach(t=>{const tx=6*SIZE+4,ty=11*SIZE+4;if(s.tick%75===0){const dx=tx-t.x,dy=ty-t.y;t.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}if(s.tick%42===0)fire(s,t);const [dx,dy]=DIRS[t.dir],nx=t.x+dx*t.speed,ny=t.y+dy*t.speed;if(blocked(s.map,nx,ny)||s.tanks.some(o=>o!==t&&o.alive&&Math.hypot(nx-o.x,ny-o.y)<24))t.dir=(["up","right","down","left"] as Direction[])[Math.floor(Math.random()*4)];else{t.x=clamp(nx,4,W-28);t.y=clamp(ny,4,H-28);}});
+ s.bullets=s.bullets.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;const col=Math.floor(b.x/SIZE),row=Math.floor(b.y/SIZE);if(b.life<=0||col<0||row<0||col>=COLS||row>=ROWS)return false;if(col===6&&row===12){finish(s);return false;}const tile=s.map[row][col];if(tile===1){s.map[row][col]=0;return false;}if(tile===2)return false;
+ const hit=s.tanks.find(t=>t.alive&&t.player!==b.owner&&Math.abs(t.x+16-b.x)<17&&Math.abs(t.y+16-b.y)<17);
+ if(hit){playSound("explosion");if(hit.ai){hit.alive=false;s.score+=100;s.kills++;}else{hit.alive=false;s.lives[hit.player]=Math.max(0,(s.lives[hit.player]??0)-1);if(s.lives[hit.player]===0)finish(s);else{hit.alive=true;hit.x=(hit.player===0?6:8)*SIZE+4;hit.y=10*SIZE+4;}}return false;}return true;});
+ if(s.remaining===0&&!s.tanks.some(t=>t.ai&&t.alive))finish(s,true);
+ if(s.tick%6===0)setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:s.over,won:s.won,kills:s.kills});
+ }paint(ctx,s);raf.current=requestAnimationFrame(loop);};
+ raf.current=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf.current);
+ },[finish,paused,stage]);
+ useEffect(()=>{const down=(e:KeyboardEvent)=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();keys.current.add(e.code);};const up=(e:KeyboardEvent)=>keys.current.delete(e.code);window.addEventListener("keydown",down);window.addEventListener("keyup",up);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};},[]);
+ const hold=(code:string,on:boolean)=>{if(on)keys.current.add(code);else keys.current.delete(code);};
+ const controls=(player:number)=>{const m=player===0?{up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight",fire:"Space"}:{up:"KeyI",down:"KeyK",left:"KeyJ",right:"KeyL",fire:"KeyU"};return <div className="bc-pad" aria-label={player===0?"تحكم اللاعب الأول":"تحكم اللاعب الثاني"}><div className="bc-dpad"><span/><button onPointerDown={()=>hold(m.up,true)} onPointerUp={()=>hold(m.up,false)} onPointerLeave={()=>hold(m.up,false)}>▲</button><span/><button onPointerDown={()=>hold(m.left,true)} onPointerUp={()=>hold(m.left,false)} onPointerLeave={()=>hold(m.left,false)}>◀</button><span/><button onPointerDown={()=>hold(m.right,true)} onPointerUp={()=>hold(m.right,false)} onPointerLeave={()=>hold(m.right,false)}>▶</button><span/><button onPointerDown={()=>hold(m.down,true)} onPointerUp={()=>hold(m.down,false)} onPointerLeave={()=>hold(m.down,false)}>▼</button><span/></div><button className="bc-fire" onPointerDown={()=>hold(m.fire,true)} onPointerUp={()=>hold(m.fire,false)} onPointerLeave={()=>hold(m.fire,false)}>إطلاق</button></div>;};
+ return <section className="battle-city" dir="rtl"><header className="bc-top"><div><span className="bc-kicker">ARCADE • TANK COMMAND</span><h2>معركة الدبابات</h2><p>المهمة: دافع عن القاعدة ولا تترك العدو يقترب.</p></div><div className="bc-stage"><span>المرحلة</span><strong>{stage.toLocaleString("ar")}</strong></div></header>
+ <div className="bc-hud"><div><small>النقاط</small><b>{hud.score.toLocaleString("ar")}</b></div><div><small>الأعداء المتبقون</small><b>{hud.remaining.toLocaleString("ar")}</b></div>{hud.lives.map((v,i)=><div key={i}><small>{players===2?"لاعب "+(i+1):"فرصك"}</small><b>♥ {v.toLocaleString("ar")}</b></div>)}</div>
+ <div className="bc-board-wrap"><canvas ref={canvas} width={W} height={H} className="bc-canvas" aria-label="ساحة معركة الدبابات"/></div>
+ <div className="bc-status" role="status">{hud.over?(hud.won?"انتصار! تم تطهير المنطقة.":"انتهت المهمة — القاعدة سقطت."):paused?"اللعبة متوقفة مؤقتاً":hint}</div>
+ {hud.over&&<div className="bc-result"><strong>{hud.won?"أحسنت يا قائد!":"حاول مرة أخرى"}</strong><span>دبابات مدمّرة: {hud.kills.toLocaleString("ar")} · النقاط: {hud.score.toLocaleString("ar")}</span><button onClick={()=>restart(stage)}>إعادة المعركة</button>{hud.won&&stage<3&&<button onClick={()=>restart(stage+1)}>المرحلة التالية ←</button>}</div>}
+ <div className="bc-toolbar"><div className="bc-levels"><span>الميدان</span>{[1,2,3].map(n=><button key={n} className={stage===n?"active":""} onClick={()=>restart(n)}>٠{n}</button>)}</div><button onClick={()=>setPaused(v=>!v)}>{paused?"▶ متابعة":"Ⅱ إيقاف"}</button><button onClick={()=>restart(stage)}>↻ إعادة</button></div>
+ <div className="bc-controls">{controls(0)}{players===2&&controls(1)}</div><p className="bc-help">{players===2?"الأول: الأسهم + مسافة · الثاني: I J K L + U":"التحريك: الأسهم أو WASD · الإطلاق: مسافة"} — أزرار لمس للهاتف.</p></section>;
 }
