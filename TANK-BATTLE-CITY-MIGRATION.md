@@ -1,47 +1,26 @@
-# Tank Battle — Battle City integration
+# Tank Battle — Battle City-style replacement
 
-## Selected upstream
+## Product decision
+The previous artillery duel has been removed from the Tank Battle screen. The new game is a self-contained, offline, top-down arcade tank battle built for Lamma's existing React `Mode` contract. It does not copy upstream graphics, audio, or game code.
 
-- Repository: https://github.com/feichao93/battle-city
-- Inspected ref: `master` (upstream package version `0.4.0`)
-- Stack: TypeScript, React 19, PixiJS 8, Zustand, Vite and Vitest.
-- License: MIT for the upstream software code; see
-  [src/games/tank/THIRD_PARTY_NOTICES.md](src/games/tank/THIRD_PARTY_NOTICES.md).
+## Implemented
+- Pixel-art canvas battlefield with destructible brick walls and steel barriers.
+- Player tank movement, aiming by direction, projectile firing and collision handling.
+- Enemy tank spawning and basic AI movement / firing.
+- Base defence, lives, score, enemy counter and victory / defeat states.
+- Three selectable battlefield layouts.
+- Keyboard controls, mobile touch D-pad and fire button.
+- Local two-player controls on the same device.
+- Arabic game HUD and responsive dark arcade presentation.
+- Existing shared Lamma audio and result-sound hooks.
 
-## Integration direction
+## Controls
+- Player 1: arrow keys or WASD; Space / Enter to fire.
+- Player 2 (local mode): I/J/K/L; U to fire.
+- Mobile: on-screen directional pad and fire button.
 
-The current `src/games/tank/tank-game.tsx` is a turn-based artillery duel. It is
-not a Battle City implementation. The selected upstream is a full standalone
-application with its own hash router, persistent Zustand store, Pixi renderer,
-fixed-step simulation, audio manager, stage selector, editor and optional LAN
-relay. It cannot safely be mounted as a single drop-in React component.
+## Source and licensing
+The selected reference project remains https://github.com/feichao93/battle-city. Its MIT notice is retained in `src/games/tank/THIRD_PARTY_NOTICES.md` as a record of the reviewed reference. The current Lamma implementation is independently written and uses original canvas-drawn visuals; it does not bundle upstream assets or claim to be a direct source port.
 
-The port must preserve the upstream simulation/rendering boundary while replacing
-its standalone navigation and presentation with the Lamma game shell.
-
-## Planned phases
-
-1. Port the deterministic engine, stage data, renderer and input layer into an
-   isolated `src/games/tank/battle-city/` namespace. Keep upstream file
-   provenance clear and retain the MIT notice.
-2. Build a Lamma-owned React wrapper with Arabic UI, stage selection, pause and
-   restart flows, plus accessible touch controls for mobile and keyboard/gamepad
-   controls where supported.
-3. Connect the wrapper to the existing `Mode` contract and game sound/progress
-   lifecycle without importing the upstream standalone router or LAN server.
-4. Add engine and integration tests, then run the repository CI checks before
-   merging.
-
-## Asset review gate
-
-Do not copy or redistribute upstream image/audio assets until their provenance
-and individual licensing are verified. The repository's MIT license covers the
-licensed software, but does not by itself clear third-party game artwork or
-audio. Prefer independently recreated pixel-art assets or assets with explicit
-redistribution permission where provenance is unclear.
-
-## Current status
-
-This file records the integration decision and review requirements only. It does
-not claim that the game has been ported or that the current game has been
-replaced.
+## Validation still required
+Run the repository CI checks (tests, TypeScript, production build), then inspect the game in the Lovable preview on desktop and mobile. Do not treat this PR as deployed until the hosting deployment is confirmed.
