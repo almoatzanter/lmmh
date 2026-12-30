@@ -45,8 +45,8 @@ describe("Ludo rules", () => {
   it("does not capture on a safe square or capture own pieces", () => {
     const safeLanding = ludoApplyMove([[7, -1], [47, -1]], 0, 0, 1);
     expect(safeLanding.captured).toEqual([]);
-    const ownLanding = ludoApplyMove([[0, -1], [-1, -1]], 0, 0, 1);
-    expect(ownLanding.tokens[0]).toEqual([1, -1]);
+    const ownLanding = ludoApplyMove([[0, 1], [-1, -1]], 0, 0, 1);
+    expect(ownLanding.tokens[0]).toEqual([1, 1]);
   });
 
   it("detects three consecutive sixes and a completed game", () => {
