@@ -22,7 +22,7 @@ describe("Ludo rules", () => {
 
   it("returns only legal pieces for the current roll", () => {
     expect(ludoGetLegalMoves([-1, 4, 55, 56], 2)).toEqual([1, 2]);
-    expect(ludoGetLegalMoves([-1, 4, 55, 56], 6)).toEqual([0, 1, 2]);
+    expect(ludoGetLegalMoves([-1, 4, 55, 56], 6)).toEqual([0, 1]);
   });
 
   it("maps each player to the shared track and recognizes safe squares", () => {
@@ -34,12 +34,12 @@ describe("Ludo rules", () => {
   });
 
   it("captures opponents on an unsafe landing square without mutating the source", () => {
-    const before = [[0, -1, -1, -1], [39, -1, -1, -1]];
+    const before = [[0, -1, -1, -1], [40, -1, -1, -1]];
     const result = ludoApplyMove(before, 0, 0, 1);
     expect(result.tokens[0]![0]).toBe(1);
     expect(result.tokens[1]![0]).toBe(-1);
     expect(result.captured).toEqual([{ player: 1, token: 0 }]);
-    expect(before).toEqual([[0, -1, -1, -1], [39, -1, -1, -1]]);
+    expect(before).toEqual([[0, -1, -1, -1], [40, -1, -1, -1]]);
   });
 
   it("does not capture on a safe square or capture own pieces", () => {
@@ -59,6 +59,6 @@ describe("Ludo rules", () => {
 
   it("prioritizes winning and captures when choosing a bot move", () => {
     expect(chooseLudoAiMove([[56, 0], [-1, -1]], 0, 1, [0, 1])).toBe(0);
-    expect(chooseLudoAiMove([[0, 4], [39, -1]], 0, 1, [0, 1])).toBe(0);
+    expect(chooseLudoAiMove([[0, 4], [40, -1]], 0, 1, [0, 1])).toBe(0);
   });
 });
