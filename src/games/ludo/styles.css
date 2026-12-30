@@ -205,3 +205,54 @@
  radial-gradient(circle at 63.44% 63.44%,#fff 0 8%,#e8dfd1 9% 10%,transparent 11%),
  linear-gradient(145deg,#fff8e9,#d9c9ae)!important;
 }
+
+
+/* Responsive finishing pass: reclaim unused vertical space on compact phones. */
+.ludo-pawn,
+.ludo-roll-button,
+.ludo-count-picker button,
+.ludo-top-actions button {
+  touch-action: manipulation;
+}
+.ludo-pawn:focus-visible,
+.ludo-roll-button:focus-visible,
+.ludo-top-actions button:focus-visible,
+.ludo-count-picker button:focus-visible {
+  outline: 3px solid #3f2860;
+  outline-offset: 3px;
+}
+.ludo-player-card.active {
+  position: relative;
+}
+.ludo-player-card.active::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 7px;
+  top: 50%;
+  width: 4px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--player);
+  transform: translateY(-50%);
+}
+@media (max-width: 680px) and (min-height: 481px) and (max-height: 760px) {
+  .ludo-board-shell {
+    width: min(calc(100vw - 18px), calc(100dvh - 235px)) !important;
+  }
+}
+@media (max-width: 680px) and (max-height: 480px) {
+  .ludo-pro-top { height: 34px !important; }
+  .ludo-pro-layout { gap: 2px !important; padding: 2px 5px !important; }
+  .ludo-board-shell {
+    width: min(calc(100vw - 14px), calc(100dvh - 195px)) !important;
+    padding: 4px !important;
+  }
+  .ludo-console { gap: 3px !important; }
+  .ludo-player-card { min-height: 27px !important; }
+  .ludo-dice-stage { height: 43px !important; min-height: 43px !important; }
+  .ludo-action-card { padding: 3px 6px !important; }
+  .ludo-roll-button { min-height: 28px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ludo-pawn.ready { animation: none !important; }
+}
