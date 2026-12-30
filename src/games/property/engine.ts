@@ -74,7 +74,7 @@ export function buy(state:GameState):GameState{
 }
 export function develop(state:GameState,id:number):GameState{
  const h=state.holdings[id],t=BOARD[id],p=state.turn,fee=80;
- if(!h||h.owner!==p||t.group<0||!ownsGroup(id,p,state.holdings)||h.houses>=4||state.cash[p]<fee)return {...state,message:"يلزم امتلاك المجموعة كاملة ورصيد كافٍ للتطوير."};
+ if(!h||h.owner!==p||t.group===undefined||t.group<0||!ownsGroup(id,p,state.holdings)||h.houses>=4||state.cash[p]<fee)return {...state,message:"يلزم امتلاك المجموعة كاملة ورصيد كافٍ للتطوير."};
  const next={...state,cash:state.cash.map((v,i)=>i===p?v-fee:v) as [number,number],holdings:{...state.holdings,[id]:{...h,houses:h.houses+1}},message:`تم تطوير ${t.name} إلى المستوى ${h.houses+1}.`};
  return next;
 }
