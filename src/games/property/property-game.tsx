@@ -227,7 +227,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
     setRolled(false);
     setTurn((t) => 1 - t);
     setRound((r) => (turn === 1 ? r + 1 : r));
-  }, []);
+  }, [turn]);
 
   useEffect(() => {
     if (!isAiTurn || over) return;
