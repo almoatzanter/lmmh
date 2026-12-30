@@ -18,7 +18,7 @@ export function PropertyGame({mode}:{mode:Mode}){
  const [thinking,setThinking]=useState(false);
  const ai=mode==="computer"&&game.turn===1;
  const current=game.positions[game.turn],tile=BOARD[current]!,holding=game.holdings[current];
- const values=useMemo(()=>[0,1].map(p=>game.cash[p]+Object.entries(game.holdings).filter(([,h])=>h.owner===p).reduce((sum,[id,h])=>sum+(BOARD[Number(id)]?.price??0)+h.houses*80,0)),[game.cash,game.holdings]);
+ const values=useMemo(()=>[0,1].map((p)=>game.cash[p as Owner]+Object.entries(game.holdings).filter(([,h])=>h.owner===p).reduce((sum,[id,h])=>sum+(BOARD[Number(id)]?.price??0)+h.houses*80,0)),[game.cash,game.holdings]);
  const over=game.winner!==null||game.round>35;
  const winner:Owner=game.winner??(values[0]!>=values[1]!?0:1);
  useResultSound(over,mode==="computer"&&winner===1);
@@ -28,6 +28,7 @@ export function PropertyGame({mode}:{mode:Mode}){
  const doEnd=()=>act(endTurn);
  useEffect(()=>{
   if(!ai||over)return;
+  let endTimer:ReturnType<typeof setTimeout>|undefined;
   const timer=setTimeout(()=>{
    if(game.auction!==null){
     if(game.auctionLeader!==1&&game.cash[1]>game.auctionBid+40&&Math.random()>.25)act(s=>auctionBid(s,s.auctionBid+20));
@@ -39,9 +40,9 @@ export function PropertyGame({mode}:{mode:Mode}){
    if(!h&&(t.kind==="property"||t.kind==="rail"||t.kind==="utility")&&game.cash[1]>=(t.price??999)&&Math.random()>.12)doBuy();
    else if(h?.owner===1&&ownsGroup(current,1,game.holdings)&&h.houses<4&&game.cash[1]>300)act(s=>develop(s,current));
    setThinking(true);
-   setTimeout(()=>{setThinking(false);doEnd();},750);
+   endTimer=setTimeout(()=>{setThinking(false);doEnd();},750);
   },850);
-  return ()=>clearTimeout(timer);
+  return ()=>{clearTimeout(timer);if(endTimer!==undefined)clearTimeout(endTimer);setThinking(false);};
  },[ai,over,game.rolled,game.turn,game.positions,game.cash,game.holdings,game.auction,game.auctionBid,game.auctionLeader,current]);
  const openTile=BOARD[selected]!,selectedHolding=game.holdings[selected];
  const reset=()=>setGame(INITIAL_STATE());
