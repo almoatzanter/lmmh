@@ -28,7 +28,7 @@ function newGame(stage:number,players:number):GameState{
 function blocked(map:number[][],x:number,y:number){
  return [[x+5,y+5],[x+22,y+5],[x+5,y+22],[x+22,y+22]].some(([px,py])=>{const c=Math.floor(px/SIZE),r=Math.floor(py/SIZE);return r<0||c<0||r>=ROWS||c>=COLS||map[r][c]===1||map[r][c]===2;});
 }
-function fire(s:GameState,t:Tank){if(t.cooldown>0||!t.alive)return;const [dx,dy]=DIRS[t.dir];s.bullets.push({x:t.x+12+dx*17,y:t.y+12+dy*17,vx:dx*5.8,vy:dy*5.8,owner:t.player,life:90});t.cooldown=24;}
+function fire(s:GameState,t:Tank){if(t.cooldown>0||!t.alive)return;playSound("fire");const [dx,dy]=DIRS[t.dir];s.bullets.push({x:t.x+12+dx*17,y:t.y+12+dy*17,vx:dx*5.8,vy:dy*5.8,owner:t.player,life:90});t.cooldown=24;}
 function drawTank(ctx:CanvasRenderingContext2D,t:Tank){
  if(!t.alive)return;ctx.save();ctx.translate(t.x+16,t.y+16);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
  ctx.fillStyle="#101820";ctx.fillRect(-14,-13,28,26);ctx.fillStyle=t.color;ctx.fillRect(-10,-11,20,22);ctx.fillStyle="#263c3a";ctx.fillRect(-5,-7,10,14);ctx.fillStyle=t.color;ctx.fillRect(-3,-17,6,17);ctx.fillStyle="#d8ffe9";ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -49,7 +49,7 @@ export function TankGame({mode}:{mode:Mode}){
  const [stage,setStage]=useState(1),[hud,setHud]=useState({score:0,lives:[3],remaining:10,over:false,won:false,kills:0}),[paused,setPaused]=useState(false);
  const [hint]=useState("احمِ القاعدة ودمّر دبابات العدو!");
  const players=mode==="local"?2:1;
- const finish=useCallback((s:GameState)=>{if(s.over)return;s.over=true;s.won=s.remaining<=0;setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:true,won:s.won,kills:s.kills});},[]);
+ const finish=useCallback((s:GameState,won=false)=>{if(s.over)return;s.over=true;s.won=won;setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:true,won:s.won,kills:s.kills});},[]);
  useResultSound(hud.over,!hud.won);
  const restart=useCallback((next=stage)=>{state.current=newGame(next,players);setStage(next);setHud({score:0,lives:players===2?[3,3]:[3],remaining:next===1?10:next===2?13:16,over:false,won:false,kills:0});setPaused(false);},[players,stage]);
  useEffect(()=>{restart(1);},[mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,8 +67,8 @@ export function TankGame({mode}:{mode:Mode}){
  s.tanks.filter(t=>t.ai&&t.alive).forEach(t=>{const tx=6*SIZE+4,ty=11*SIZE+4;if(s.tick%75===0){const dx=tx-t.x,dy=ty-t.y;t.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}if(s.tick%42===0)fire(s,t);const [dx,dy]=DIRS[t.dir],nx=t.x+dx*t.speed,ny=t.y+dy*t.speed;if(blocked(s.map,nx,ny)||s.tanks.some(o=>o!==t&&o.alive&&Math.hypot(nx-o.x,ny-o.y)<24))t.dir=(["up","right","down","left"] as Direction[])[Math.floor(Math.random()*4)];else{t.x=clamp(nx,4,W-28);t.y=clamp(ny,4,H-28);}});
  s.bullets=s.bullets.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;const col=Math.floor(b.x/SIZE),row=Math.floor(b.y/SIZE);if(b.life<=0||col<0||row<0||col>=COLS||row>=ROWS)return false;if(col===6&&row===12){finish(s);return false;}const tile=s.map[row][col];if(tile===1){s.map[row][col]=0;return false;}if(tile===2)return false;
  const hit=s.tanks.find(t=>t.alive&&t.player!==b.owner&&Math.abs(t.x+16-b.x)<17&&Math.abs(t.y+16-b.y)<17);
- if(hit){if(hit.ai){hit.alive=false;s.score+=100;s.kills++;}else{hit.alive=false;s.lives[hit.player]=Math.max(0,(s.lives[hit.player]??0)-1);if(s.lives[hit.player]===0)finish(s);else{hit.alive=true;hit.x=(hit.player===0?6:8)*SIZE+4;hit.y=10*SIZE+4;}}return false;}return true;});
- if(s.remaining===0&&!s.tanks.some(t=>t.ai&&t.alive))finish(s);
+ if(hit){playSound("explosion");if(hit.ai){hit.alive=false;s.score+=100;s.kills++;}else{hit.alive=false;s.lives[hit.player]=Math.max(0,(s.lives[hit.player]??0)-1);if(s.lives[hit.player]===0)finish(s);else{hit.alive=true;hit.x=(hit.player===0?6:8)*SIZE+4;hit.y=10*SIZE+4;}}return false;}return true;});
+ if(s.remaining===0&&!s.tanks.some(t=>t.ai&&t.alive))finish(s,true);
  if(s.tick%6===0)setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:s.over,won:s.won,kills:s.kills});
  }paint(ctx,s);raf.current=requestAnimationFrame(loop);};
  raf.current=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf.current);
