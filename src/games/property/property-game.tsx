@@ -226,7 +226,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
   const endTurn = useCallback(() => {
     setRolled(false);
     setTurn((t) => 1 - t);
-    setRound((r) => r + 1);
+    setRound((r) => (turn === 1 ? r + 1 : r));
   }, []);
 
   useEffect(() => {
@@ -235,7 +235,11 @@ export function PropertyGame({ mode }: { mode: Mode }) {
       if (!rolled) {
         rollTurn(1, positions, properties);
       } else {
-        buyCurrent(1, pos, cash, properties);
+        if (prop?.owner === 1 && canDevelopCurrent && prop.level < 3 && cash[1] >= UPGRADE_COST) {
+          upgradeCurrent();
+        } else {
+          buyCurrent(1, pos, cash, properties);
+        }
         endTurn();
       }
     }, 900);
@@ -246,7 +250,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
         aiTimer.current = null;
       }
     };
-  }, [buyCurrent, cash, endTurn, isAiTurn, over, pos, positions, properties, rollTurn, rolled]);
+  }, [buyCurrent, canDevelopCurrent, cash, endTurn, isAiTurn, over, pos, positions, prop, properties, rollTurn, rolled, upgradeCurrent]);
 
   const progress = Math.min(100, ((round + 1) / MAX_ROUNDS) * 100);
   const canDevelopCurrent=Boolean(prop&&prop.owner===turn&&ownsCompleteGroup(pos,turn,properties));
@@ -339,8 +343,13 @@ export function PropertyGame({ mode }: { mode: Mode }) {
           <div className="center-badge" aria-hidden="true">
             🏘️
           </div>
+          <div className="city-kicker">رحلتك نحو الثراء تبدأ هنا</div>
           <h3>مدينة الأحلام</h3>
-          <p>اشترِ، طوّر، وكن الأغنى!</p>
+          <p>اشترِ أرضك، ابنِ إمبراطوريتك، وتفوّق على منافسك.</p>
+          <div className={`turn-ribbon ${turn === 0 ? "turn-player-one" : "turn-player-two"}`}>
+            <span className="turn-live-dot" />
+            {over ? "انتهت المباراة" : isAiTurn ? "دور الكمبيوتر" : `الدور على ${turn === 0 ? "اللاعب الأول" : "اللاعب الثاني"}`}
+          </div>
           <div
             key={rollCount}
             className="dice-cube-wrap"
@@ -370,7 +379,7 @@ export function PropertyGame({ mode }: { mode: Mode }) {
             الجولة {Math.min(MAX_ROUNDS, round + 1)} / ٣٠
           </small>
           <div className="property-inspector" aria-live="polite">
-            <strong>{names[selectedCell]}</strong>
+            <div className="inspector-heading"><strong>{names[selectedCell]}</strong><span>{inspectedIsProp ? "عقار" : "موقع خاص"}</span></div>
             {inspectedIsProp ? (
               <div>
                 السعر: {inspectedPrice} 🪙 ·{" "}
@@ -383,6 +392,12 @@ export function PropertyGame({ mode }: { mode: Mode }) {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="city-board-legend" aria-label="دليل رموز اللاعبين">
+        <span><i className="legend-dot legend-one" /> اللاعب الأول</span>
+        <span><i className="legend-dot legend-two" /> {mode === "computer" ? "الكمبيوتر" : "اللاعب الثاني"}</span>
+        <span><i className="legend-house">⌂</i> عقار مطوّر</span>
       </div>
 
       <p className="game-status" role="status" aria-live="polite">
