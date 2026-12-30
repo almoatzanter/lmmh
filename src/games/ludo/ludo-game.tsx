@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { playSound } from "../../lib/game-audio";
 import type { Mode } from "../types";
-import { ludoCanMove as canMove, ludoAdvance as advance, ludoWorldPosition as world, ludoIsSafe as safeAt } from "./rules";
+import { chooseLudoAiMove as aiMove, ludoApplyMove, ludoCanMove as canMove, ludoThreeSixes, ludoWorldPosition as world, ludoIsSafe as safeAt } from "./rules";
 
 type Point = { r:number; c:number };
 const TRACK:Point[]=[
@@ -20,11 +20,6 @@ const START=[0,13,26,39], SAFE=[0,8,13,21,26,34,39,47], FINISH=57;
 const fresh=(n:number)=>Array.from({length:n},()=>[-1,-1,-1,-1]);
 const key=(r:number,c:number)=>r+","+c;
 const pointFor=(p:number,pos:number):Point=>pos<52?TRACK[world(p,pos)]!:LANES[p]![pos-52]??{r:7,c:7};
-function aiMove(tokens:number[][],p:number,d:number,legal:number[]){
- const score=(i:number)=>{const old=tokens[p]![i]!,next=advance(old,d);if(next===FINISH)return 10000;if(next>=52)return 8000+next;const square=world(p,next);const capture=tokens.some((row,q)=>q!==p&&row.some(v=>v>=0&&v<52&&world(q,v)===square))&&!safeAt(p,next);if(capture)return 7000;if(old===-1)return 6000;if(safeAt(p,next))return 5000+next;const danger=tokens.some((row,q)=>q!==p&&row.some(v=>v>=0&&v<52&&!safeAt(q,v)&&(world(q,v)-square+52)%52<=6));return next-(danger?100:0);};
- return [...legal].sort((a,b)=>score(b)-score(a))[0];
-}
-
 export function LudoGame({mode}:{mode:Mode}){
  const [count,setCount]=useState<2|3|4>(2);
  const [tokens,setTokens]=useState<number[][]>(()=>fresh(2));
@@ -42,8 +37,8 @@ export function LudoGame({mode}:{mode:Mode}){
  useEffect(()=>()=>timers.current.forEach(id=>window.clearTimeout(id)),[]);
  const newGame=(n:2|3|4=count)=>{timers.current.forEach(id=>window.clearTimeout(id));timers.current=[];setCount(n);setTokens(fresh(n));setTurn(0);setDice(null);setRolling(false);setMoving(false);setWinner(null);setSixStreak(0);setLastPawn(null);setMessage("جولة جديدة! البنفسجي يبدأ.");playSound("start");};
  const pass=(extra=false)=>{setDice(null);setLastPawn(null);if(!extra){setSixStreak(0);setTurn(v=>(v+1)%count);}};
- const roll=(auto=false)=>{if(rolling||moving||winner!==null||dice!==null||(!auto&&computer(turn)))return;setRolling(true);playSound("dice");later(()=>{const d=1+Math.floor(Math.random()*6);setDice(d);setRolling(false);if(d===6&&sixStreak>=2){setMessage("ثلاث ستات متتالية! الدور التالي.");later(()=>pass(),700);return;}setSixStreak(d===6?sixStreak+1:0);const options=(tokens[turn]??[]).map((v,i)=>canMove(v,d)?i:-1).filter(i=>i>=0);setSelectedPawn(options[0]??0);if(!options.length){setMessage(d===6?"ستة أخرى! لا توجد قطعة متاحة، أعد الرمية.":"لا توجد حركة متاحة؛ ينتقل الدور.");later(()=>d===6?setDice(null):pass(),800);}else setMessage(d===6?"ستة! أخرج قطعة أو تقدّم بها.":"اختر إحدى القطع المضيئة.");},650);};
- const move=(index:number,auto=false)=>{const start=tokens[turn]?.[index]??-2;if(dice===null||!canMove(start,dice)||moving||winner!==null||(!auto&&computer(turn)))return;const d=dice,end=advance(start,d);const result=tokens.map(row=>[...row]);result[turn]![index]=end;const captured:{p:number;i:number}[]=[];if(end>=0&&end<52&&!safeAt(turn,end)){const square=world(turn,end);result.forEach((row,p)=>{if(p!==turn)row.forEach((v,i)=>{if(v>=0&&v<52&&world(p,v)===square){row[i]=-1;captured.push({p,i});}});});}
+ const roll=(auto=false)=>{if(rolling||moving||winner!==null||dice!==null||(!auto&&computer(turn)))return;setRolling(true);playSound("dice");later(()=>{const d=1+Math.floor(Math.random()*6);setDice(d);setRolling(false);if(ludoThreeSixes(sixStreak,d)){setMessage("ثلاث ستات متتالية! الدور التالي.");later(()=>pass(),700);return;}setSixStreak(d===6?sixStreak+1:0);const options=(tokens[turn]??[]).map((v,i)=>canMove(v,d)?i:-1).filter(i=>i>=0);setSelectedPawn(options[0]??0);if(!options.length){setMessage(d===6?"ستة أخرى! لا توجد قطعة متاحة، أعد الرمية.":"لا توجد حركة متاحة؛ ينتقل الدور.");later(()=>d===6?setDice(null):pass(),800);}else setMessage(d===6?"ستة! أخرج قطعة أو تقدّم بها.":"اختر إحدى القطع المضيئة.");},650);};
+ const move=(index:number,auto=false)=>{const start=tokens[turn]?.[index]??-2;if(dice===null||!canMove(start,dice)||moving||winner!==null||(!auto&&computer(turn)))return;const d=dice;const outcome=ludoApplyMove(tokens,turn,index,d);const result=outcome.tokens;const end=result[turn]![index]!;const captured=outcome.captured.map(({player:p,token:i})=>({p,i}));
  setMoving(true);setLastPawn(turn+"-"+index);playSound("move");let step=0;const total=start===-1?1:Math.max(1,Math.min(d,6));const animate=()=>{step++;if(step<total){setTokens(old=>old.map((row,p)=>row.map((v,i)=>p===turn&&i===index?(start===-1?0:start+step):v)));later(animate,100);return;}setTokens(result);setMoving(false);setDice(null);setLastPawn(null);if(captured.length){playSound("capture");setMessage("ضربة موفقة! أعدت قطعة منافسك إلى البيت.");}else if(end===FINISH){playSound("finish");setMessage("وصلت قطعتك إلى النهاية!");}else if(start===-1)setMessage("انطلقت قطعتك إلى السباق!");else if(safeAt(turn,end))setMessage("قطعتك في مربع آمن.");else setMessage("حركة جميلة!");if(result[turn]!.every(v=>v===FINISH)){setWinner(turn);setMessage("فاز "+NAMES[turn]+"!");playSound("win");return;}const extra=d===6||captured.length>0;if(extra)setMessage(captured.length?"الأسر يمنحك رمية إضافية.":"ستة! لك رمية إضافية.");else setMessage("انتهى دورك. حظاً أوفر في الدور القادم.");if(!extra)pass();};later(animate,110);};
  useEffect(()=>{if(!computer(turn)||winner!==null||rolling||moving)return;const id=window.setTimeout(()=>{if(dice===null){roll(true);return;}const options=(tokens[turn]??[]).map((v,i)=>canMove(v,dice)?i:-1).filter(i=>i>=0);if(options.length){const choice=aiMove(tokens,turn,dice,options);if(choice!==undefined)move(choice,true);}},850);return()=>window.clearTimeout(id);},[turn,dice,tokens,winner,rolling,moving,sixStreak]);
  const occupants=(r:number,c:number)=>tokens.flatMap((row,p)=>row.flatMap((pos,i)=>{const pt=pos===-1?HOME[p]?.[i]:pos===FINISH?null:pointFor(p,pos);return pt?.r===r&&pt.c===c?[{p,i}]:[];}));
