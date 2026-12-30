@@ -20,7 +20,7 @@ function makeMap(stage:number){
  [[3,2,2],[4,2,2],[8,2,2],[9,2,2],[2,4,1],[5,4,1],[7,4,1],[10,4,1],[3,6,1],[4,6,1],[8,6,1],[9,6,1],[2,8,2],[5,8,1],[7,8,1],[10,8,2],[5,10,1],[7,10,1]]
  ];
  for(const [x,y,t] of layouts[(stage-1)%3])m[y][x]=t;
- m[11][5]=1;m[11][7]=1;m[12][5]=1;m[12][7]=1;return m;
+ m[11][5]=1;m[11][7]=1;m[12][5]=1;m[12][7]=1;m[11][6]=0;m[12][6]=0;return m;
 }
 function newGame(stage:number,players:number):GameState{
  return {map:makeMap(stage),tanks:[{x:6*SIZE+4,y:10*SIZE+4,dir:"up",speed:2.35,cooldown:0,player:0,color:"#65e6a2",alive:true},...(players===2?[{x:8*SIZE+4,y:10*SIZE+4,dir:"up" as Direction,speed:2.35,cooldown:0,player:1,color:"#63b9ff",alive:true}]:[])],bullets:[],score:0,lives:players===2?[3,3]:[3],remaining:stage===1?10:stage===2?13:16,over:false,won:false,tick:0,kills:0};
@@ -49,7 +49,7 @@ export function TankGame({mode}:{mode:Mode}){
  const [stage,setStage]=useState(1),[hud,setHud]=useState({score:0,lives:[3],remaining:10,over:false,won:false,kills:0}),[paused,setPaused]=useState(false);
  const [hint]=useState("احمِ القاعدة ودمّر دبابات العدو!");
  const players=mode==="local"?2:1;
- const finish=useCallback((s:GameState)=>{if(s.over)return;s.over=true;s.won=s.remaining<=0;setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:true,won:s.won,kills:s.kills});playSound(s.won?"win":"lose");},[]);
+ const finish=useCallback((s:GameState)=>{if(s.over)return;s.over=true;s.won=s.remaining<=0;setHud({score:s.score,lives:[...s.lives],remaining:s.remaining,over:true,won:s.won,kills:s.kills});},[]);
  useResultSound(hud.over,!hud.won);
  const restart=useCallback((next=stage)=>{state.current=newGame(next,players);setStage(next);setHud({score:0,lives:players===2?[3,3]:[3],remaining:next===1?10:next===2?13:16,over:false,won:false,kills:0});setPaused(false);},[players,stage]);
  useEffect(()=>{restart(1);},[mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -65,7 +65,7 @@ export function TankGame({mode}:{mode:Mode}){
  });
  if(s.remaining>0&&s.tick%100===0&&s.tanks.filter(t=>t.ai&&t.alive).length<4){const lane=[1,6,11][Math.floor(Math.random()*3)];s.tanks.push({x:lane*SIZE+4,y:SIZE+4,dir:"down",speed:1.05+Math.min(stage*.12,.5),cooldown:35,player:9,color:"#ef765f",alive:true,ai:true});s.remaining--;}
  s.tanks.filter(t=>t.ai&&t.alive).forEach(t=>{const tx=6*SIZE+4,ty=11*SIZE+4;if(s.tick%75===0){const dx=tx-t.x,dy=ty-t.y;t.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}if(s.tick%42===0)fire(s,t);const [dx,dy]=DIRS[t.dir],nx=t.x+dx*t.speed,ny=t.y+dy*t.speed;if(blocked(s.map,nx,ny)||s.tanks.some(o=>o!==t&&o.alive&&Math.hypot(nx-o.x,ny-o.y)<24))t.dir=(["up","right","down","left"] as Direction[])[Math.floor(Math.random()*4)];else{t.x=clamp(nx,4,W-28);t.y=clamp(ny,4,H-28);}});
- s.bullets=s.bullets.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;const col=Math.floor(b.x/SIZE),row=Math.floor(b.y/SIZE);if(b.life<=0||col<0||row<0||col>=COLS||row>=ROWS)return false;const tile=s.map[row][col];if(tile===1){s.map[row][col]=0;return false;}if(tile===2)return false;if(col>=5&&col<=7&&row>=11){finish(s);return false;}
+ s.bullets=s.bullets.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;const col=Math.floor(b.x/SIZE),row=Math.floor(b.y/SIZE);if(b.life<=0||col<0||row<0||col>=COLS||row>=ROWS)return false;if(col===6&&row===12){finish(s);return false;}const tile=s.map[row][col];if(tile===1){s.map[row][col]=0;return false;}if(tile===2)return false;
  const hit=s.tanks.find(t=>t.alive&&t.player!==b.owner&&Math.abs(t.x+16-b.x)<17&&Math.abs(t.y+16-b.y)<17);
  if(hit){if(hit.ai){hit.alive=false;s.score+=100;s.kills++;}else{hit.alive=false;s.lives[hit.player]=Math.max(0,(s.lives[hit.player]??0)-1);if(s.lives[hit.player]===0)finish(s);else{hit.alive=true;hit.x=(hit.player===0?6:8)*SIZE+4;hit.y=10*SIZE+4;}}return false;}return true;});
  if(s.remaining===0&&!s.tanks.some(t=>t.ai&&t.alive))finish(s);
