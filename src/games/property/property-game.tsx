@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { playSound } from "../../lib/game-audio";
 import { useResultSound } from "../../hooks/use-game-sound";
 import type { Mode } from "../types";
-import { BOARD, INITIAL_STATE, auctionBid, buy, closeAuction, develop, endTurn, ownsGroup, rentFor, roll, type GameState, type Owner } from "./engine";
+import { BOARD, INITIAL_STATE, auctionBid, buy, closeAuction, develop, endTurn, ownsGroup, roll, type GameState, type Owner } from "./engine";
 import "./styles.css";
 
 const money=(n:number)=>new Intl.NumberFormat("ar").format(n);
@@ -15,7 +15,6 @@ const cellPosition=(i:number):{gridRow:number;gridColumn:number}=>{
 export function PropertyGame({mode}:{mode:Mode}){
  const [game,setGame]=useState<GameState>(()=>INITIAL_STATE());
  const [selected,setSelected]=useState(0);
- const [difficulty]=useState<"medium">("medium");
  const ai=mode==="computer"&&game.turn===1;
  const current=game.positions[game.turn],tile=BOARD[current],holding=game.holdings[current];
  const values=useMemo(()=>[0,1].map(p=>game.cash[p]+Object.entries(game.holdings).filter(([,h])=>h.owner===p).reduce((sum,[id,h])=>sum+(BOARD[Number(id)].price??0)+h.houses*80,0)),[game.cash,game.holdings]);
@@ -37,7 +36,7 @@ export function PropertyGame({mode}:{mode:Mode}){
    doEnd();
   },850);
   return ()=>clearTimeout(timer);
- },[ai,over,game.rolled,game.turn,game.positions,game.cash,game.holdings]);
+ },[act,ai,doBuy,doEnd,doRoll,over,game.rolled,game.turn,game.positions,game.cash,game.holdings,current]);
  const startAuction=()=>setGame(s=>({...s,auction:current,auctionBid:0,auctionLeader:null,turn:0,message:"بدأ المزاد؛ قدّم عرضك أو مرّر."}));
  const openTile=BOARD[selected],selectedHolding=game.holdings[selected];
  return <section className="property-game dream-city-v2" aria-label="مدينة الأحلام">
