@@ -42,10 +42,10 @@ export function PropertyGame({mode}:{mode:Mode}){
    setThinking(true);
    endTimer=setTimeout(()=>{setThinking(false);doEnd();},750);
   },850);
-  return ()=>{clearTimeout(timer);if(endTimer!==undefined)clearTimeout(endTimer);setThinking(false);};
+  return ()=>{clearTimeout(timer);if(endTimer!==undefined)clearTimeout(endTimer);};
  },[ai,over,game.rolled,game.turn,game.positions,game.cash,game.holdings,game.auction,game.auctionBid,game.auctionLeader,current]);
  const openTile=BOARD[selected]!,selectedHolding=game.holdings[selected];
- const reset=()=>setGame(INITIAL_STATE());
+ const reset=()=>{setThinking(false);setGame(INITIAL_STATE());};
  const mayBuy=game.rolled&&!over&&tile.price!==undefined&&tile.price>0&&!holding&&game.cash[game.turn]>=tile.price;
  return <section className="property-game dream-city-v2" aria-label="مدينة الأحلام">
   <header className="dream-head"><div><span className="dream-eyebrow">لعبة العقارات والاستثمار</span><h2>مدينة الأحلام</h2><p>ابنِ أحياءك، استثمر بذكاء، وامتلك المدينة.</p></div></header>
